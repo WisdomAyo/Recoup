@@ -22,24 +22,24 @@ export function ReconciliationTable({
   onMarkRecovered,
 }: ReconciliationTableProps) {
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-800/80 bg-[#0b1120]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 px-4 py-3.5">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold text-white">
+          <h2 className="text-sm font-semibold text-slate-900">
             Additive Reconciliation Ledger — {obligationLabel}s
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             Deterministic integer-kobo arithmetic · Original amounts are never overwritten.
           </p>
         </div>
-        <span className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-300">
+        <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
           Auto-Match Threshold: ≥ 88% Confidence
         </span>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full min-w-[960px] text-left text-xs">
-          <thead className="border-b border-slate-800/80 bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-400">
+          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
             <tr>
               <th className="px-4 py-3">Ref & Subject</th>
               <th className="px-4 py-3">Forensic Classification & Finding</th>
@@ -50,23 +50,23 @@ export function ReconciliationTable({
               <th className="px-4 py-3 text-right">Autonomous Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70">
+          <tbody className="divide-y divide-slate-100">
             {entries.map((entry) => {
               const varianceMeta = formatVarianceLabel(entry.varianceCategory);
               const statusMeta = formatStatusBadge(entry.status);
               const isBusy = busyEntryId === entry.id;
 
               return (
-                <tr key={entry.id} className="align-top transition hover:bg-slate-900/40">
+                <tr key={entry.id} className="align-top transition hover:bg-blue-50/30">
                   <td className="px-4 py-3.5">
-                    <div className="font-mono text-[11px] font-semibold text-emerald-400">
+                    <div className="font-mono text-[11px] font-bold text-blue-700">
                       {entry.externalRef}
                     </div>
-                    <div className="mt-0.5 font-semibold text-white">{entry.subjectName}</div>
-                    <div className="text-[11px] text-slate-400">{entry.counterpartyName}</div>
-                    <div className="mt-1 text-[11px] text-slate-500">{entry.lineDescription}</div>
+                    <div className="mt-0.5 font-semibold text-slate-900">{entry.subjectName}</div>
+                    <div className="text-[11px] text-slate-500">{entry.counterpartyName}</div>
+                    <div className="mt-1 text-[11px] text-slate-400">{entry.lineDescription}</div>
                     {entry.isThirdPartyPayer && (
-                      <span className="mt-1.5 inline-block rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
+                      <span className="mt-1.5 inline-block rounded bg-cyan-50 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-800 ring-1 ring-cyan-200">
                         3rd-Party Bank Payer Linked
                       </span>
                     )}
@@ -79,34 +79,34 @@ export function ReconciliationTable({
                       >
                         {varianceMeta.label}
                       </span>
-                      <span className="font-mono text-[10px] text-slate-400">
+                      <span className="font-mono text-[10px] text-slate-500">
                         Conf: {Math.round(entry.matchConfidence * 100)}%
                       </span>
                     </div>
-                    <p className="mt-1.5 leading-relaxed text-slate-300">{entry.explanation}</p>
-                    <p className="mt-1 text-[11px] text-emerald-300/90">
+                    <p className="mt-1.5 leading-relaxed text-slate-700">{entry.explanation}</p>
+                    <p className="mt-1 text-[11px] font-medium text-blue-700">
                       Next: {entry.recommendedAction}
                     </p>
                   </td>
 
-                  <td className="tabular-nums px-4 py-3.5 text-right font-medium text-slate-200">
+                  <td className="tabular-nums px-4 py-3.5 text-right font-semibold text-slate-800">
                     {formatNairaFromKobo(entry.expectedKobo)}
                   </td>
 
-                  <td className="tabular-nums px-4 py-3.5 text-right font-medium text-sky-300">
+                  <td className="tabular-nums px-4 py-3.5 text-right font-semibold text-sky-700">
                     {formatNairaFromKobo(entry.settledKobo)}
                   </td>
 
                   <td className="tabular-nums px-4 py-3.5 text-right">
                     <div
                       className={`font-bold ${
-                        entry.recoverableKobo > 0 ? 'text-amber-300' : 'text-slate-500'
+                        entry.recoverableKobo > 0 ? 'text-amber-700' : 'text-slate-400'
                       }`}
                     >
                       {formatNairaFromKobo(entry.recoverableKobo)}
                     </div>
                     {entry.recoveredKobo > 0 && (
-                      <div className="mt-0.5 text-[10px] font-semibold text-emerald-400">
+                      <div className="mt-0.5 text-[10px] font-bold text-blue-700">
                         +{formatNairaFromKobo(entry.recoveredKobo)} banked
                       </div>
                     )}
@@ -119,7 +119,7 @@ export function ReconciliationTable({
                       {statusMeta.label}
                     </span>
                     {entry.approvedBy && (
-                      <div className="mt-1 text-[10px] text-slate-500">By {entry.approvedBy}</div>
+                      <div className="mt-1 text-[10px] text-slate-400">By {entry.approvedBy}</div>
                     )}
                   </td>
 
@@ -130,7 +130,7 @@ export function ReconciliationTable({
                           type="button"
                           disabled={isBusy}
                           onClick={() => onApproveHitl(entry.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 ring-1 ring-rose-500/40 transition hover:bg-rose-500/30 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100 disabled:opacity-50"
                         >
                           <ShieldAlert className="h-3.5 w-3.5" />
                           Approve HITL Match
@@ -142,7 +142,7 @@ export function ReconciliationTable({
                           type="button"
                           disabled={isBusy}
                           onClick={() => onDispatchAppeal(entry.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-500/40 transition hover:bg-amber-500/30 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200 transition hover:bg-blue-100 disabled:opacity-50"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Dispatch Appeal
@@ -155,7 +155,7 @@ export function ReconciliationTable({
                             type="button"
                             disabled={isBusy}
                             onClick={() => onMarkRecovered(entry.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5" />
                             Confirm Cash Landed
@@ -163,7 +163,7 @@ export function ReconciliationTable({
                         )}
 
                       {entry.status === 'RECOVERED' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700">
                           <Check className="h-3.5 w-3.5" />
                           Complete
                         </span>

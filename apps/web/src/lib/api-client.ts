@@ -152,6 +152,30 @@ export interface FakeAlertResult {
   recommendedAction: string;
 }
 
+export interface SystemStatusDto {
+  service: string;
+  environment: string;
+  port: number;
+  integrations: {
+    geminiZdr: { connected: boolean; model: string; retentionMode: string };
+    whatsappCloud: { connected: boolean; webhookVerifyReady: boolean };
+    monoBankFeed: { connected: boolean; mode: string };
+    paystackDirectDebit: { connected: boolean; mode: string };
+  };
+  ndpaCompliance: {
+    encryptionAtRest: string;
+    arithmeticMode: string;
+    auditLedgerMode: string;
+    fccpcContactWindow: string;
+  };
+}
+
+export interface FccpcCheckResult {
+  allowed: boolean;
+  violations: string[];
+  sanitizedMessage?: string;
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4010';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -228,6 +252,12 @@ export const apiClient = {
     request<FakeAlertResult>('/agents/fake-alert/check', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  getSystemStatus: () => request<SystemStatusDto>('/system/status'),
+  checkFccpcGuardrail: (message: string, sendTimeIso?: string) =>
+    request<FccpcCheckResult>('/agents/fccpc/check', {
+      method: 'POST',
+      body: JSON.stringify({ message, sendTimeIso }),
     }),
   resetDemo: () =>
     request<{ ok: boolean; portfolio: PortfolioOverview }>('/demo/reset', {

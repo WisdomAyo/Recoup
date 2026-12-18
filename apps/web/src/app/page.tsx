@@ -1,5 +1,5 @@
-import { CommandCenter } from '@/components/CommandCenter';
+import { PortfolioHome } from '@/components/PortfolioHome';
 
 export default function HomePage() {
-  return <CommandCenter />;
+  return <PortfolioHome />;
 }

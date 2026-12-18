@@ -8,7 +8,7 @@ import { createApiRouter } from './routes/index.js';
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: false }));
   app.use(cors());
   app.use(express.json({ limit: '5mb' }));
   app.use(requestLogger);

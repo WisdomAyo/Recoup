@@ -3,12 +3,12 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background-color: #070b14;
-  color: #e2e8f0;
+  background-color: #f8fafc;
+  color: #0f172a;
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
 }
 

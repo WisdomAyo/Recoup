@@ -45,7 +45,7 @@ RecoupOS/
     │       ├── services/          # Audit & simulator business logic
     │       ├── controllers/       # Clean HTTP handlers with Zod validation
     │       └── routes/            # Versioned /api/v1 router
-    └── web/                       # Next.js 15 + Tailwind Command Center UI (port 3010)
+    └── web/                       # Next.js 15 + Tailwind Command Center UI (port 3060)
         └── src/
             ├── lib/               # Typed API client & Naira formatters
             ├── app/               # App Router pages & layout
@@ -63,7 +63,7 @@ npm install
 # 2. Run deterministic core engine tests
 npm test
 
-# 3. Start API (http://localhost:4010) and Next.js Command Center (http://localhost:3010)
+# 3. Start API (http://localhost:4010) and Next.js Command Center (http://localhost:3060)
 npm run dev:api
 npm run dev:web
 ```
