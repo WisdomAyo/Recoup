@@ -37,7 +37,7 @@ const PACK_OPTIONS: Array<{ id: IndustryPackId; label: string; sampleCsv: string
   },
 ];
 
-function AuditUploadInner() {
+function AdminAuditUploadInner() {
   const searchParams = useSearchParams();
   const initialPack = (searchParams.get('pack') as IndustryPackId) || 'healthcare_hmo';
   const validInitial = PACK_OPTIONS.some((p) => p.id === initialPack)
@@ -94,7 +94,7 @@ function AuditUploadInner() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-500">
-            Zero-Migration Onboarding
+            Operator Batch Onboarding
           </span>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Audit Studio</h1>
         </div>
@@ -135,7 +135,7 @@ function AuditUploadInner() {
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <span className="mt-2.5 text-xs font-semibold text-slate-800">
-              {fileName ? `Loaded: ${fileName}` : 'Drop or select a CSV file'}
+              {fileName ? `Loaded: ${fileName}` : 'Drop or select a client CSV file'}
             </span>
             <span className="mt-0.5 text-[11px] text-slate-400">
               ref, subject, description, expected_naira, paid_naira, reason
@@ -173,11 +173,9 @@ function AuditUploadInner() {
 
         <div className="space-y-4 xl:col-span-2">
           <div className="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)]">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Preview ({previewRows.length} rows)
-              </h2>
-            </div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Preview ({previewRows.length} rows)
+            </h2>
             <div className="mt-3 space-y-2">
               {previewRows.map((cols, idx) => (
                 <div
@@ -204,9 +202,7 @@ function AuditUploadInner() {
             >
               <div className="flex items-center gap-2 text-sky-700">
                 <CheckCircle2 className="h-4 w-4" />
-                <span className="text-xs font-bold">
-                  {result.importedCount} row(s) reconciled
-                </span>
+                <span className="text-xs font-bold">{result.importedCount} row(s) reconciled</span>
               </div>
               <div className="mt-3 flex items-baseline justify-between">
                 <span className="text-xs text-slate-500">Pack Leakage</span>
@@ -215,7 +211,7 @@ function AuditUploadInner() {
                 </span>
               </div>
               <Link
-                href={`/packs/${packId}`}
+                href={`/admin/packs/${packId}`}
                 className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-400 px-4 py-2 text-xs font-semibold text-white hover:from-sky-500 hover:to-blue-500"
               >
                 Open Ledger <ArrowRight className="h-3.5 w-3.5" />
@@ -228,10 +224,10 @@ function AuditUploadInner() {
   );
 }
 
-export default function AuditUploadPage() {
+export default function AdminAuditUploadPage() {
   return (
     <Suspense fallback={<div className="text-sm text-slate-400">Loading Studio...</div>}>
-      <AuditUploadInner />
+      <AdminAuditUploadInner />
     </Suspense>
   );
 }

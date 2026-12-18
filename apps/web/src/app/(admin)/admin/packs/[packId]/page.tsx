@@ -10,7 +10,7 @@ const VALID_PACKS: readonly IndustryPackId[] = [
   'credit_mfb',
 ];
 
-export default async function PackDetailPage({
+export default async function AdminPackDetailPage({
   params,
 }: {
   params: Promise<{ packId: string }>;

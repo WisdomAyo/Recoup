@@ -8,16 +8,17 @@ import {
   Bot,
   Building2,
   CreditCard,
+  ExternalLink,
   FileBarChart2,
   HeartPulse,
   LayoutDashboard,
   Layers,
-  Presentation,
   RotateCcw,
   Settings,
   Ship,
   ShoppingBag,
   UploadCloud,
+  UserCheck,
 } from 'lucide-react';
 import { apiClient, type IndustryPackId, type PortfolioOverview } from '@/lib/api-client';
 import { formatNairaFromKobo } from '@/lib/format';
@@ -62,12 +63,11 @@ const PACK_NAV: Array<{
 ];
 
 const CORE_NAV = [
-  { href: '/', label: 'Overview', icon: LayoutDashboard },
-  { href: '/audit-upload', label: 'Audit Studio', icon: UploadCloud },
-  { href: '/agents', label: 'Agents Lab', icon: Bot },
-  { href: '/reports', label: 'Reports', icon: FileBarChart2 },
-  { href: '/pitch', label: 'ROI & Pitch', icon: Presentation },
-  { href: '/settings', label: 'Settings', icon: Settings },
+  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/audit-upload', label: 'Audit Studio', icon: UploadCloud },
+  { href: '/admin/agents', label: 'Agents Lab', icon: Bot },
+  { href: '/admin/reports', label: 'Reports', icon: FileBarChart2 },
+  { href: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -103,19 +103,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="flex w-full flex-col border-b border-slate-200/70 bg-white/80 backdrop-blur-xl lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 px-5 py-5">
+        <Link href="/admin" className="flex items-center gap-2.5 px-5 py-5">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-400 text-white shadow-sm shadow-sky-200">
             <Layers className="h-4 w-4" />
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-base font-bold tracking-tight text-slate-800">RecoupOS</span>
             <span className="rounded-md bg-sky-50 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sky-600">
-              NG
+              Operator
             </span>
           </div>
         </Link>
 
-        {/* Sleek Live Leakage Mini Card */}
+        {/* Live Leakage Mini Card */}
         {portfolio && (
           <div className="mx-3 mb-2 rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50/90 to-white p-3.5 shadow-[0_2px_10px_-4px_rgba(14,165,233,0.12)]">
             <div className="flex items-center justify-between text-[10px] font-medium text-slate-500">
@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <AnimatedNaira kobo={portfolio.totalRecoverableLeakageKobo} />
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-              <span>GaaS Fee</span>
+              <span>Your GaaS Fee</span>
               <span className="tabular-nums font-semibold text-sky-600">
                 {formatNairaFromKobo(portfolio.totalProjectedCommissionKobo, true)}
               </span>
@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {CORE_NAV.map((item) => {
               const Icon = item.icon;
               const isActive =
-                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
@@ -154,12 +154,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="nav-active-pill"
+                      layoutId="admin-nav-pill"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       className="absolute inset-0 -z-10 rounded-xl bg-sky-50 ring-1 ring-sky-200/70"
                     />
                   )}
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-sky-500' : 'text-slate-400'}`} />
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${isActive ? 'text-sky-500' : 'text-slate-400'}`}
+                  />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -167,11 +169,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="mt-6 px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-slate-400">
-            Industries
+            Client Workspaces
           </div>
           <nav className="space-y-0.5">
             {PACK_NAV.map((pack) => {
-              const href = `/packs/${pack.id}`;
+              const href = `/admin/packs/${pack.id}`;
               const isActive = pathname === href;
               const liveCard = portfolio?.packs.find((p) => p.packId === pack.id);
               return (
@@ -186,7 +188,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   {isActive && (
                     <motion.span
-                      layoutId="nav-active-pill"
+                      layoutId="admin-nav-pill"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       className="absolute inset-0 -z-10 rounded-xl bg-sky-50 ring-1 ring-sky-200/70"
                     />
@@ -211,13 +213,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
 
-        {/* Subtle Footer */}
-        <div className="border-t border-slate-100 p-3">
+        {/* Zone Switchers + Reset */}
+        <div className="space-y-1 border-t border-slate-100 p-3">
+          <Link
+            href="/client"
+            className="flex items-center justify-between rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-sky-50 hover:text-sky-700"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <UserCheck className="h-3.5 w-3.5" />
+              Client Portal View
+            </span>
+            <ExternalLink className="h-3 w-3 opacity-60" />
+          </Link>
+          <Link
+            href="/"
+            className="flex items-center justify-between rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-500 transition hover:bg-sky-50 hover:text-sky-700"
+          >
+            <span>Public Website</span>
+            <ExternalLink className="h-3 w-3 opacity-60" />
+          </Link>
           <button
             type="button"
             onClick={handleResetDemo}
             disabled={resetting}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-medium text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-medium text-slate-400 transition hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50"
           >
             <RotateCcw className={`h-3 w-3 ${resetting ? 'animate-spin' : ''}`} />
             {resetting ? 'Resetting...' : 'Reset Demo'}

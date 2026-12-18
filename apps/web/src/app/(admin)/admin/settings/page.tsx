@@ -5,7 +5,7 @@ import { CheckCircle2, CircleDashed, ShieldCheck } from 'lucide-react';
 import { PageFade, StaggerCard, StaggerGrid } from '@/components/MotionPrimitives';
 import { apiClient, type SystemStatusDto } from '@/lib/api-client';
 
-export default function SettingsPage() {
+export default function AdminSettingsPage() {
   const [status, setStatus] = useState<SystemStatusDto | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +68,7 @@ export default function SettingsPage() {
         {integrations.map((row) => (
           <StaggerCard
             key={row.name}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)]"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-sm"
           >
             <div>
               <div className="text-sm font-semibold text-slate-900">{row.name}</div>
@@ -96,7 +96,7 @@ export default function SettingsPage() {
         ))}
       </StaggerGrid>
 
-      <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)]">
+      <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-800">
           <ShieldCheck className="h-4 w-4 text-sky-500" />
           NDPA 2023 & Ledger Safeguards

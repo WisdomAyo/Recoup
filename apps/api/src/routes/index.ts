@@ -1,8 +1,21 @@
 import { Router } from 'express';
+import { z } from 'zod';
 import { env } from '../config/env.js';
 import { casesController } from '../controllers/cases.controller.js';
-import { packsController } from '../controllers/packs.controller.js';
+import { packsController, parsePackId } from '../controllers/packs.controller.js';
 import { webhooksController } from '../controllers/webhooks.controller.js';
+import { workspaceRepository } from '../repositories/workspace.repository.js';
+
+const auditLeadSchema = z.object({
+  companyName: z.string().min(2),
+  contactName: z.string().min(2),
+  whatsappPhone: z.string().min(6),
+  email: z.string().email(),
+  packId: z.string(),
+  city: z.string().min(2),
+  estimatedMonthlyVolumeM: z.number().min(1).max(10_000),
+  notes: z.string().optional(),
+});
 
 export function createApiRouter(): Router {
   const router = Router();
@@ -68,6 +81,24 @@ export function createApiRouter(): Router {
   router.post('/packs/:packId/cases/:entryId/approve', casesController.approveHitl);
   router.post('/packs/:packId/cases/:entryId/appeal', casesController.dispatchAppeal);
   router.post('/packs/:packId/cases/:entryId/recover', casesController.markRecovered);
+
+  // Public Marketing Audit Lead Capture -> Operator Console
+  router.get('/leads', (_req, res) => {
+    res.json({ leads: workspaceRepository.listAuditLeads() });
+  });
+
+  router.post('/leads/audit-request', (req, res, next) => {
+    try {
+      const body = auditLeadSchema.parse(req.body);
+      const lead = workspaceRepository.createAuditLead({
+        ...body,
+        packId: parsePackId(body.packId),
+      });
+      res.status(201).json({ lead });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // Live Omnichannel Webhooks & Agent Simulators
   router.get('/webhooks/whatsapp', webhooksController.verifyWhatsAppWebhook);

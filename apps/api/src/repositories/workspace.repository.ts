@@ -18,10 +18,25 @@ export interface CaseOverrideState {
   updatedAt: string;
 }
 
+export interface AuditLeadRecord {
+  id: string;
+  companyName: string;
+  contactName: string;
+  whatsappPhone: string;
+  email: string;
+  packId: IndustryPackId;
+  city: string;
+  estimatedMonthlyVolumeM: number;
+  notes?: string;
+  status: 'NEW' | 'AUDIT_IN_PROGRESS' | 'REPORT_SENT';
+  createdAt: string;
+}
+
 interface PersistedState {
   workspaces: Record<IndustryPackId, PackWorkspaceSeed>;
   caseOverrides: Record<string, CaseOverrideState>; // keyed by `${packId}::${entryId}`
   auditLogs: AuditLogEntry[];
+  auditLeads: AuditLeadRecord[];
 }
 
 function deepClone<T>(value: T): T {
@@ -48,6 +63,9 @@ export class WorkspaceRepository {
         const raw = fs.readFileSync(this.filePath, 'utf-8');
         const parsed = JSON.parse(raw) as PersistedState;
         if (parsed?.workspaces?.healthcare_hmo) {
+          if (!Array.isArray(parsed.auditLeads)) {
+            parsed.auditLeads = [];
+          }
           return parsed;
         }
       }
@@ -69,6 +87,21 @@ export class WorkspaceRepository {
           entityId: 'healthcare_hmo',
           timestamp: new Date().toISOString(),
           detail: 'Completed multi-industry initial forensic reconciliation across all 5 Nigerian packs.',
+        },
+      ],
+      auditLeads: [
+        {
+          id: 'lead_demo_01',
+          companyName: 'Reddington Valley Clinic & Diagnostics',
+          contactName: 'Dr. Femi Ogunbiyi',
+          whatsappPhone: '+2348034419900',
+          email: 'cmd@reddingtonvalley.example.ng',
+          packId: 'healthcare_hmo',
+          city: 'Victoria Island, Lagos',
+          estimatedMonthlyVolumeM: 65,
+          notes: 'Hygeia & AXA Mansard short-paid last 4 months of surgical claims.',
+          status: 'NEW',
+          createdAt: new Date(Date.now() - 3600_000 * 4).toISOString(),
         },
       ],
     };
@@ -129,10 +162,43 @@ export class WorkspaceRepository {
     return filtered.slice(0, limit);
   }
 
+  createAuditLead(
+    input: Omit<AuditLeadRecord, 'id' | 'status' | 'createdAt'>,
+  ): AuditLeadRecord {
+    const lead: AuditLeadRecord = {
+      ...input,
+      id: `lead_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      status: 'NEW',
+      createdAt: new Date().toISOString(),
+    };
+    this.state.auditLeads.unshift(lead);
+    this.persist();
+    return lead;
+  }
+
+  listAuditLeads(): AuditLeadRecord[] {
+    return this.state.auditLeads;
+  }
+
   resetDemoState(): void {
     this.state = {
       workspaces: deepClone(NIGERIA_SEED_WORKSPACES),
       caseOverrides: {},
+      auditLeads: [
+        {
+          id: 'lead_demo_01',
+          companyName: 'Reddington Valley Clinic & Diagnostics',
+          contactName: 'Dr. Femi Ogunbiyi',
+          whatsappPhone: '+2348034419900',
+          email: 'cmd@reddingtonvalley.example.ng',
+          packId: 'healthcare_hmo',
+          city: 'Victoria Island, Lagos',
+          estimatedMonthlyVolumeM: 65,
+          notes: 'Hygeia & AXA Mansard short-paid last 4 months of surgical claims.',
+          status: 'NEW',
+          createdAt: new Date().toISOString(),
+        },
+      ],
       auditLogs: [
         {
           id: `log_reset_${Date.now()}`,

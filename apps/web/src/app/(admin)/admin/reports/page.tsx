@@ -7,7 +7,7 @@ import { PackSelect } from '@/components/PackSelect';
 import { apiClient, type IndustryPackId, type PackAuditDto } from '@/lib/api-client';
 import { formatNairaFromKobo } from '@/lib/format';
 
-export default function ReportsPage() {
+export default function AdminReportsPage() {
   const [packId, setPackId] = useState<IndustryPackId>('healthcare_hmo');
   const [audit, setAudit] = useState<PackAuditDto | null>(null);
   const [docTitle, setDocTitle] = useState('Executive Leakage Report');
@@ -71,7 +71,7 @@ export default function ReportsPage() {
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        <div className="space-y-2.5 rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)]">
+        <div className="space-y-2.5 rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm">
           <button
             type="button"
             onClick={loadExecutiveReport}
@@ -101,7 +101,7 @@ export default function ReportsPage() {
             ))}
         </div>
 
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/90 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] xl:col-span-2">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/70 bg-white/90 shadow-sm xl:col-span-2">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
             <div className="truncate text-xs font-semibold text-slate-800">{docTitle}</div>
             <div className="flex shrink-0 gap-2">
@@ -110,7 +110,11 @@ export default function ReportsPage() {
                 onClick={handleCopy}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:border-sky-300 hover:text-sky-600"
               >
-                {copied ? <Check className="h-3.5 w-3.5 text-sky-500" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-sky-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 {copied ? 'Copied' : 'Copy'}
               </button>
               <button
@@ -130,7 +134,7 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)]">
+      <section className="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-sm">
         <div className="mb-3 flex items-center gap-2">
           <History className="h-4 w-4 text-sky-500" />
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">

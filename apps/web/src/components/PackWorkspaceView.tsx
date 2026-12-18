@@ -138,7 +138,7 @@ export function PackWorkspaceView({ packId }: PackWorkspaceViewProps) {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link
-            href="/"
+            href="/admin"
             className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition hover:text-sky-600"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -164,14 +164,14 @@ export function PackWorkspaceView({ packId }: PackWorkspaceViewProps) {
 
         <div className="flex flex-wrap gap-2">
           <Link
-            href={`/audit-upload?pack=${packId}`}
+            href={`/admin/audit-upload?pack=${packId}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-sky-300 hover:text-sky-600"
           >
             <UploadCloud className="h-3.5 w-3.5" />
             Upload CSV
           </Link>
           <Link
-            href={`/agents?pack=${packId}`}
+            href={`/admin/agents?pack=${packId}`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-sky-300 hover:text-sky-600"
           >
             <Bot className="h-3.5 w-3.5" />

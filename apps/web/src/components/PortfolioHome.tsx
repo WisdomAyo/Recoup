@@ -3,14 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import {
-  ArrowUpRight,
-  Bot,
-  FileBarChart2,
-  Sparkles,
-  UploadCloud,
-} from 'lucide-react';
-import { apiClient, type PortfolioOverview } from '@/lib/api-client';
+import { ArrowUpRight, Bot, Inbox, Sparkles, UploadCloud } from 'lucide-react';
+import { apiClient, type AuditLeadDto, type PortfolioOverview } from '@/lib/api-client';
 import { formatNairaFromKobo } from '@/lib/format';
 import {
   AnimatedNaira,
@@ -24,13 +18,16 @@ type SortKey = 'leakage' | 'rate' | 'fee';
 
 export function PortfolioHome() {
   const [portfolio, setPortfolio] = useState<PortfolioOverview | null>(null);
+  const [leads, setLeads] = useState<AuditLeadDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('leakage');
 
   useEffect(() => {
-    apiClient
-      .getPortfolio()
-      .then(setPortfolio)
+    Promise.all([apiClient.getPortfolio(), apiClient.listAuditLeads()])
+      .then(([p, l]) => {
+        setPortfolio(p);
+        setLeads(l.leads);
+      })
       .catch((err) =>
         setError(err instanceof Error ? err.message : 'Unable to reach RecoupOS API.'),
       );
@@ -63,37 +60,36 @@ export function PortfolioHome() {
 
   return (
     <PageFade className="mx-auto max-w-6xl space-y-8">
-      {/* Minimal Header */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-600 ring-1 ring-sky-200/70">
             <Sparkles className="h-3 w-3" />
-            5 Active Nigerian Verticals
+            Operator Back-Office
           </span>
           <h1 className="mt-2.5 text-3xl font-bold tracking-tight text-slate-900">
-            Revenue Recovery
+            Portfolio Overview
           </h1>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Link
-            href="/agents"
+            href="/admin/agents"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/90 px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-sky-300 hover:text-sky-600"
           >
             <Bot className="h-3.5 w-3.5 text-sky-500" />
             Agents Lab
           </Link>
           <Link
-            href="/audit-upload"
+            href="/admin/audit-upload"
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-400 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500"
           >
             <UploadCloud className="h-3.5 w-3.5" />
-            New Audit
+            Run Client Audit
           </Link>
         </div>
       </header>
 
-      {/* Sleek 4-Metric KPI Strip */}
+      {/* 4-Metric KPI Strip */}
       <StaggerGrid className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           {
@@ -118,7 +114,7 @@ export function PortfolioHome() {
             pillCls: 'bg-sky-50 text-sky-600',
           },
           {
-            label: 'Projected GaaS Fee',
+            label: 'Your GaaS Revenue',
             kobo: portfolio.totalProjectedCommissionKobo,
             pill: '₦0 Upfront',
             accent: 'text-blue-500',
@@ -142,10 +138,48 @@ export function PortfolioHome() {
         ))}
       </StaggerGrid>
 
-      {/* Industry Workspaces Section with Interactive Sort Pills */}
+      {/* Incoming Audit Leads from Public Website */}
+      {leads.length > 0 && (
+        <section className="rounded-2xl border border-sky-200/70 bg-white/90 p-5 shadow-sm">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Inbox className="h-4 w-4 text-sky-500" />
+              <h2 className="text-sm font-semibold text-slate-900">
+                Incoming Free-Audit Leads ({leads.length})
+              </h2>
+            </div>
+            <Link href="/free-audit" className="text-[11px] font-semibold text-sky-600">
+              View Public Form →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {leads.slice(0, 4).map((lead) => (
+              <div
+                key={lead.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-sky-50/40 px-4 py-3 text-xs"
+              >
+                <div>
+                  <div className="font-semibold text-slate-900">{lead.companyName}</div>
+                  <div className="text-[11px] text-slate-500">
+                    {lead.contactName} · {lead.city} · ₦{lead.estimatedMonthlyVolumeM}M/mo
+                  </div>
+                </div>
+                <Link
+                  href={`/admin/audit-upload?pack=${lead.packId}`}
+                  className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-sky-600 ring-1 ring-sky-200 hover:bg-sky-50"
+                >
+                  Start Audit
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Client Workspaces Grid */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-slate-800">Industry Workspaces</h2>
+          <h2 className="text-sm font-semibold text-slate-800">Active Client Workspaces</h2>
 
           <div className="inline-flex rounded-xl border border-slate-200/80 bg-white/80 p-1">
             {(
@@ -185,7 +219,7 @@ export function PortfolioHome() {
             return (
               <StaggerCard key={pack.packId}>
                 <Link
-                  href={`/packs/${pack.packId}`}
+                  href={`/admin/packs/${pack.packId}`}
                   className="group flex h-full flex-col justify-between rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] transition hover:border-sky-300/90 hover:shadow-[0_12px_28px_-10px_rgba(56,189,248,0.22)]"
                 >
                   <div>
@@ -239,51 +273,6 @@ export function PortfolioHome() {
           })}
         </StaggerGrid>
       </section>
-
-      {/* Compact Quick Action Strip */}
-      <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[
-          {
-            href: '/agents',
-            title: 'WhatsApp & Fake-Alert Lab',
-            sub: 'Gemini 4 ZDR + FCCPC guardrails',
-            icon: Bot,
-          },
-          {
-            href: '/reports',
-            title: 'Executive Leakage Reports',
-            sub: 'Download appeal packets & logs',
-            icon: FileBarChart2,
-          },
-          {
-            href: '/pitch',
-            title: '₦0-Upfront ROI Calculator',
-            sub: 'Model ARR across 5 verticals',
-            icon: Sparkles,
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          return (
-            <StaggerCard key={item.href}>
-              <Link
-                href={item.href}
-                className="group flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white/80 px-4 py-3.5 transition hover:border-sky-300 hover:bg-white"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-500 transition group-hover:bg-sky-100">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="text-xs font-semibold text-slate-800">{item.title}</div>
-                    <div className="text-[11px] text-slate-400">{item.sub}</div>
-                  </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-slate-300 transition group-hover:text-sky-500" />
-              </Link>
-            </StaggerCard>
-          );
-        })}
-      </StaggerGrid>
     </PageFade>
   );
 }

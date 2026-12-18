@@ -39,7 +39,7 @@ const WA_PRESETS: Record<IndustryPackId, { sender: string; msg: string }> = {
 
 type AgentTab = 'whatsapp' | 'fake_alert' | 'fccpc';
 
-function AgentsLabInner() {
+function AdminAgentsLabInner() {
   const searchParams = useSearchParams();
   const rawPack = (searchParams.get('pack') as IndustryPackId) || 'healthcare_hmo';
   const initialPack: IndustryPackId = rawPack in WA_PRESETS ? rawPack : 'healthcare_hmo';
@@ -140,7 +140,6 @@ function AgentsLabInner() {
         <PackSelect value={packId} onChange={handlePackSwitch} />
       </header>
 
-      {/* Animated Segmented Tab Bar */}
       <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200/70 bg-white/80 p-1.5 shadow-sm">
         {(
           [
@@ -174,7 +173,6 @@ function AgentsLabInner() {
         })}
       </div>
 
-      {/* Animated Active Panel */}
       <AnimatePresence mode="wait">
         {tab === 'whatsapp' && (
           <motion.section
@@ -183,7 +181,7 @@ function AgentsLabInner() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
-            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] lg:grid-cols-2"
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm lg:grid-cols-2"
           >
             <form onSubmit={runWhatsApp} className="space-y-3.5">
               <div>
@@ -216,11 +214,7 @@ function AgentsLabInner() {
 
             <div className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-5 text-xs">
               {waResult ? (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="space-y-3"
-                >
+                <div className="space-y-3">
                   <div className="flex flex-wrap gap-1.5">
                     <span className="rounded-full bg-sky-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700">
                       {waResult.extracted.intent}
@@ -236,7 +230,7 @@ function AgentsLabInner() {
                     </div>
                     <p className="mt-1 leading-relaxed text-slate-800">{waResult.dispatchedReply}</p>
                   </div>
-                </motion.div>
+                </div>
               ) : (
                 <div className="my-auto text-center text-slate-400">
                   Run a message to inspect live extraction and SLA tracking.
@@ -253,7 +247,7 @@ function AgentsLabInner() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
-            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] lg:grid-cols-2"
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm lg:grid-cols-2"
           >
             <form onSubmit={runFakeAlert} className="grid grid-cols-2 gap-3">
               <div>
@@ -345,7 +339,7 @@ function AgentsLabInner() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
-            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] lg:grid-cols-2"
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-sm lg:grid-cols-2"
           >
             <form onSubmit={runFccpc} className="space-y-3.5">
               <div>
@@ -432,10 +426,10 @@ function AgentsLabInner() {
   );
 }
 
-export default function AgentsPage() {
+export default function AdminAgentsPage() {
   return (
     <Suspense fallback={<div className="text-sm text-slate-400">Loading Agents Lab...</div>}>
-      <AgentsLabInner />
+      <AdminAgentsLabInner />
     </Suspense>
   );
 }

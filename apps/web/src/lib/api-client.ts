@@ -170,6 +170,20 @@ export interface SystemStatusDto {
   };
 }
 
+export interface AuditLeadDto {
+  id: string;
+  companyName: string;
+  contactName: string;
+  whatsappPhone: string;
+  email: string;
+  packId: IndustryPackId;
+  city: string;
+  estimatedMonthlyVolumeM: number;
+  notes?: string;
+  status: 'NEW' | 'AUDIT_IN_PROGRESS' | 'REPORT_SENT';
+  createdAt: string;
+}
+
 export interface FccpcCheckResult {
   allowed: boolean;
   violations: string[];
@@ -258,6 +272,21 @@ export const apiClient = {
     request<FccpcCheckResult>('/agents/fccpc/check', {
       method: 'POST',
       body: JSON.stringify({ message, sendTimeIso }),
+    }),
+  listAuditLeads: () => request<{ leads: AuditLeadDto[] }>('/leads'),
+  submitAuditLead: (payload: {
+    companyName: string;
+    contactName: string;
+    whatsappPhone: string;
+    email: string;
+    packId: IndustryPackId;
+    city: string;
+    estimatedMonthlyVolumeM: number;
+    notes?: string;
+  }) =>
+    request<{ lead: AuditLeadDto }>('/leads/audit-request', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   resetDemo: () =>
     request<{ ok: boolean; portfolio: PortfolioOverview }>('/demo/reset', {
