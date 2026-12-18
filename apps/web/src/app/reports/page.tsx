@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, Download, FileText, History } from 'lucide-react';
 import { PageFade } from '@/components/MotionPrimitives';
+import { PackSelect } from '@/components/PackSelect';
 import { apiClient, type IndustryPackId, type PackAuditDto } from '@/lib/api-client';
 import { formatNairaFromKobo } from '@/lib/format';
 
@@ -66,17 +67,7 @@ export default function ReportsPage() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Reports</h1>
         </div>
 
-        <select
-          value={packId}
-          onChange={(e) => setPackId(e.target.value as IndustryPackId)}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm"
-        >
-          <option value="healthcare_hmo">Healthcare (HMO)</option>
-          <option value="wholesale_trade">Wholesale & FMCG</option>
-          <option value="logistics_ports">Logistics & Ports</option>
-          <option value="estates_facilities">Estates & Plazas</option>
-          <option value="credit_mfb">MFBs & Credit</option>
-        </select>
+        <PackSelect value={packId} onChange={setPackId} />
       </header>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">

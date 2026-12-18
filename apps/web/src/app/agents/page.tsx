@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, Scale, ShieldAlert, Sparkles } from 'lucide-react';
 import { PageFade } from '@/components/MotionPrimitives';
+import { PackSelect } from '@/components/PackSelect';
 import {
   apiClient,
   type FakeAlertResult,
@@ -136,17 +137,7 @@ function AgentsLabInner() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Agents Lab</h1>
         </div>
 
-        <select
-          value={packId}
-          onChange={(e) => handlePackSwitch(e.target.value as IndustryPackId)}
-          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm focus:border-sky-300 focus:outline-none"
-        >
-          <option value="healthcare_hmo">Healthcare (HMO)</option>
-          <option value="wholesale_trade">Wholesale & FMCG</option>
-          <option value="logistics_ports">Logistics & Ports</option>
-          <option value="estates_facilities">Estates & Plazas</option>
-          <option value="credit_mfb">MFBs & Credit</option>
-        </select>
+        <PackSelect value={packId} onChange={handlePackSwitch} />
       </header>
 
       {/* Animated Segmented Tab Bar */}
