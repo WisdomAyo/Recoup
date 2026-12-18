@@ -2,7 +2,9 @@
 
 import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, Scale, ShieldAlert, Sparkles } from 'lucide-react';
+import { PageFade } from '@/components/MotionPrimitives';
 import {
   apiClient,
   type FakeAlertResult,
@@ -13,7 +15,7 @@ import {
 
 const WA_PRESETS: Record<IndustryPackId, { sender: string; msg: string }> = {
   healthcare_hmo: {
-    sender: 'Nurse Amaka (Ward 3)',
+    sender: 'Nurse Amaka',
     msg: 'Abeg help me get urgent PA code for Mrs. Adeyemi HYG/2026/00912 under Hygeia HMO, emergency C-section ₦650k',
   },
   wholesale_trade: {
@@ -22,7 +24,7 @@ const WA_PRESETS: Record<IndustryPackId, { sender: string; msg: string }> = {
   },
   logistics_ports: {
     sender: 'Clearing Clerk Tunde',
-    msg: 'Empty 40ft container MSKU-8842109 returned to Lilypond depot, stamped EIR attached for ₦1.2m container deposit refund',
+    msg: 'Empty 40ft container MSKU-8842109 returned to Lilypond depot, stamped EIR attached for ₦1.2m deposit refund',
   },
   estates_facilities: {
     sender: 'Engr. Dapo (Flat C4B)',
@@ -30,32 +32,33 @@ const WA_PRESETS: Record<IndustryPackId, { sender: string; msg: string }> = {
   },
   credit_mfb: {
     sender: 'Sadiq Abdullahi',
-    msg: 'No vex oga, business slow this week. Make we split my ₦850,000 balance LN-FCT-99201 into two installments next Friday',
+    msg: 'No vex oga, business slow this week. Make we split my ₦850,000 balance LN-FCT-99201 into two installments',
   },
 };
+
+type AgentTab = 'whatsapp' | 'fake_alert' | 'fccpc';
 
 function AgentsLabInner() {
   const searchParams = useSearchParams();
   const rawPack = (searchParams.get('pack') as IndustryPackId) || 'healthcare_hmo';
   const initialPack: IndustryPackId = rawPack in WA_PRESETS ? rawPack : 'healthcare_hmo';
 
+  const [tab, setTab] = useState<AgentTab>('whatsapp');
   const [packId, setPackId] = useState<IndustryPackId>(initialPack);
   const [waSender, setWaSender] = useState(WA_PRESETS[initialPack].sender);
   const [waMessage, setWaMessage] = useState(WA_PRESETS[initialPack].msg);
   const [waResult, setWaResult] = useState<WhatsAppSimResult | null>(null);
   const [waBusy, setWaBusy] = useState(false);
 
-  // Fake Alert Shield
   const [alertAmount, setAlertAmount] = useState('1950000');
   const [alertSender, setAlertSender] = useState('Chidi Nwosu');
   const [alertRef, setAlertRef] = useState('FAKE-99210');
-  const [alertNote, setAlertNote] = useState('Oga release truck urgent bank network bad');
+  const [alertNote, setAlertNote] = useState('Oga release truck urgent network bad');
   const [alertResult, setAlertResult] = useState<FakeAlertResult | null>(null);
   const [alertBusy, setAlertBusy] = useState(false);
 
-  // FCCPC Guardrail Lab
   const [fccpcMsg, setFccpcMsg] = useState(
-    'You are a scammer and we will broadcast your picture to your phonebook contacts if you do not pay tonight!',
+    'You are a scammer and we will broadcast your picture to your phonebook contacts tonight!',
   );
   const [fccpcHourWat, setFccpcHourWat] = useState('22');
   const [fccpcResult, setFccpcResult] = useState<FccpcCheckResult | null>(null);
@@ -111,299 +114,336 @@ function AgentsLabInner() {
     try {
       const hourNum = Math.min(23, Math.max(0, Number(fccpcHourWat) || 12));
       const utcHour = (hourNum + 23) % 24;
-      const sendTimeIso = `2026-12-18T${String(utcHour).padStart(2, '0')}:15:00Z`;
-      setFccpcResult(await apiClient.checkFccpcGuardrail(fccpcMsg, sendTimeIso));
+      setFccpcResult(
+        await apiClient.checkFccpcGuardrail(
+          fccpcMsg,
+          `2026-12-18T${String(utcHour).padStart(2, '0')}:15:00Z`,
+        ),
+      );
     } finally {
       setFccpcBusy(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
+    <PageFade className="mx-auto max-w-5xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-500">
             <Sparkles className="h-3.5 w-3.5" />
-            Live Gemini 4 Hydrogen (NDPA Zero-Data-Retention) + Deterministic Guardrails
+            Gemini 4 ZDR + Guardrails
           </span>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Autonomous Agents Lab</h1>
-          <p className="mt-1 max-w-2xl text-xs text-slate-500">
-            Test every autonomous agent live: WhatsApp English/Pidgin extraction, Fake Transfer
-            Alert bank-feed cross-verification, and hardcoded FCCPC / CBN ethical recovery rules.
-          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Agents Lab</h1>
         </div>
 
         <select
           value={packId}
           onChange={(e) => handlePackSwitch(e.target.value as IndustryPackId)}
-          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none"
+          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm focus:border-sky-300 focus:outline-none"
         >
-          <option value="healthcare_hmo">Active Pack: Healthcare (HMO)</option>
-          <option value="wholesale_trade">Active Pack: Wholesale & FMCG</option>
-          <option value="logistics_ports">Active Pack: Logistics & Ports</option>
-          <option value="estates_facilities">Active Pack: Estates & Plazas</option>
-          <option value="credit_mfb">Active Pack: MFBs & Credit</option>
+          <option value="healthcare_hmo">Healthcare (HMO)</option>
+          <option value="wholesale_trade">Wholesale & FMCG</option>
+          <option value="logistics_ports">Logistics & Ports</option>
+          <option value="estates_facilities">Estates & Plazas</option>
+          <option value="credit_mfb">MFBs & Credit</option>
         </select>
       </header>
 
-      {/* 1. WhatsApp Agent Live Desk */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <MessageSquare className="h-4 w-4 text-blue-600" />
-          <h2 className="text-sm font-semibold text-slate-900">
-            1. WhatsApp Agent Live Desk (English & Nigerian Pidgin)
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <form onSubmit={runWhatsApp} className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Sender Name / Role
-              </label>
-              <input
-                value={waSender}
-                onChange={(e) => setWaSender(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Inbound WhatsApp Message / Voice Note Transcript
-              </label>
-              <textarea
-                rows={4}
-                value={waMessage}
-                onChange={(e) => setWaMessage(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
-              />
-            </div>
+      {/* Animated Segmented Tab Bar */}
+      <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-slate-200/70 bg-white/80 p-1.5 shadow-sm">
+        {(
+          [
+            { id: 'whatsapp', label: 'WhatsApp Agent', icon: MessageSquare },
+            { id: 'fake_alert', label: 'Fake-Alert Shield', icon: ShieldAlert },
+            { id: 'fccpc', label: 'FCCPC Guardrail', icon: Scale },
+          ] as const
+        ).map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
             <button
-              type="submit"
-              disabled={waBusy}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                active ? 'text-sky-700' : 'text-slate-500 hover:text-slate-800'
+              }`}
             >
-              {waBusy ? 'Processing with Agent...' : 'Run WhatsApp Agent'}
+              {active && (
+                <motion.span
+                  layoutId="agents-tab-pill"
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                  className="absolute inset-0 -z-10 rounded-xl bg-sky-50 ring-1 ring-sky-200/70"
+                />
+              )}
+              <Icon className="h-3.5 w-3.5" />
+              {item.label}
             </button>
-          </form>
+          );
+        })}
+      </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Live Extraction & Auto-Reply
-            </div>
-            {waResult ? (
-              <div className="mt-3 space-y-2.5">
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded bg-blue-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-blue-800">
-                    {waResult.extracted.intent}
-                  </span>
-                  <span className="rounded bg-sky-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-800">
-                    {waResult.extracted.source}
-                  </span>
-                  <span className="rounded bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                    {waResult.extracted.detectedLanguage}
-                  </span>
-                </div>
-                <p className="text-slate-700">{waResult.extracted.summary}</p>
-                {waResult.slaCountdown && (
-                  <div className="rounded border border-amber-200 bg-amber-50 p-2 text-[11px] font-medium text-amber-800">
-                    SLA Clock: {waResult.slaCountdown.recommendation}
-                  </div>
-                )}
-                <div className="rounded border border-blue-200 bg-white p-3">
-                  <div className="text-[10px] font-bold uppercase text-blue-600">
-                    Dispatched WhatsApp Reply
-                  </div>
-                  <p className="mt-1 text-slate-800">{waResult.dispatchedReply}</p>
-                </div>
+      {/* Animated Active Panel */}
+      <AnimatePresence mode="wait">
+        {tab === 'whatsapp' && (
+          <motion.section
+            key="whatsapp"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] lg:grid-cols-2"
+          >
+            <form onSubmit={runWhatsApp} className="space-y-3.5">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Sender</label>
+                <input
+                  value={waSender}
+                  onChange={(e) => setWaSender(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-300 focus:bg-white focus:outline-none"
+                />
               </div>
-            ) : (
-              <p className="mt-3 text-slate-500">
-                Click &quot;Run WhatsApp Agent&quot; to test live extraction, SLA timers, and NDPA
-                audit logging.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 2 & 3 Side-by-Side: Fake-Alert Shield + FCCPC Guardrail Lab */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        {/* Fake-Alert Shield */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-rose-600" />
-            <h2 className="text-sm font-semibold text-slate-900">2. Fake Transfer Alert Shield</h2>
-          </div>
-
-          <form onSubmit={runFakeAlert} className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Claimed Amount (₦)
-              </label>
-              <input
-                value={alertAmount}
-                onChange={(e) => setAlertAmount(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                NIP / OPay Ref
-              </label>
-              <input
-                value={alertRef}
-                onChange={(e) => setAlertRef(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              />
-            </div>
-            <div className="col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Sender Name on Screenshot
-              </label>
-              <input
-                value={alertSender}
-                onChange={(e) => setAlertSender(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              />
-            </div>
-            <div className="col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Buyer WhatsApp Note
-              </label>
-              <input
-                value={alertNote}
-                onChange={(e) => setAlertNote(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              />
-            </div>
-            <div className="col-span-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                  WhatsApp Message (English / Pidgin)
+                </label>
+                <textarea
+                  rows={4}
+                  value={waMessage}
+                  onChange={(e) => setWaMessage(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs text-slate-900 focus:border-sky-300 focus:bg-white focus:outline-none"
+                />
+              </div>
               <button
                 type="submit"
-                disabled={alertBusy}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                disabled={waBusy}
+                className="rounded-xl bg-gradient-to-r from-sky-400 to-blue-400 px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500 disabled:opacity-50"
               >
-                {alertBusy ? 'Checking Bank Feed...' : 'Cross-Check Against Bank Credits'}
+                {waBusy ? 'Running Agent...' : 'Send to Agent'}
               </button>
-            </div>
-          </form>
+            </form>
 
-          {alertResult && (
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span
-                  className={`rounded px-2 py-0.5 font-bold ${
-                    alertResult.verdict === 'VERIFIED_BANK_CREDIT'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-red-100 text-red-700'
-                  }`}
+            <div className="flex flex-col justify-between rounded-2xl border border-slate-100 bg-slate-50/70 p-5 text-xs">
+              {waResult ? (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="space-y-3"
                 >
-                  {alertResult.verdict}
-                </span>
-                <span className="font-mono font-semibold text-slate-700">
-                  Risk: {alertResult.riskScore}/100
-                </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-sky-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700">
+                      {waResult.extracted.intent}
+                    </span>
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-slate-200">
+                      {waResult.extracted.source}
+                    </span>
+                  </div>
+                  <p className="text-slate-600">{waResult.extracted.summary}</p>
+                  <div className="rounded-xl border border-sky-100 bg-white p-3.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-500">
+                      Auto-Reply
+                    </div>
+                    <p className="mt-1 leading-relaxed text-slate-800">{waResult.dispatchedReply}</p>
+                  </div>
+                </motion.div>
+              ) : (
+                <div className="my-auto text-center text-slate-400">
+                  Run a message to inspect live extraction and SLA tracking.
+                </div>
+              )}
+            </div>
+          </motion.section>
+        )}
+
+        {tab === 'fake_alert' && (
+          <motion.section
+            key="fake_alert"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] lg:grid-cols-2"
+          >
+            <form onSubmit={runFakeAlert} className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                  Amount (₦)
+                </label>
+                <input
+                  value={alertAmount}
+                  onChange={(e) => setAlertAmount(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-900"
+                />
               </div>
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-slate-700">
-                {alertResult.flags.map((f, i) => (
-                  <li key={i}>{f}</li>
-                ))}
-              </ul>
-              <p className="mt-2 font-semibold text-amber-800">{alertResult.recommendedAction}</p>
-            </div>
-          )}
-        </section>
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                  NIP / OPay Ref
+                </label>
+                <input
+                  value={alertRef}
+                  onChange={(e) => setAlertRef(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-900"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Sender</label>
+                <input
+                  value={alertSender}
+                  onChange={(e) => setAlertSender(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-900"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">Note</label>
+                <input
+                  value={alertNote}
+                  onChange={(e) => setAlertNote(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-900"
+                />
+              </div>
+              <div className="col-span-2">
+                <button
+                  type="submit"
+                  disabled={alertBusy}
+                  className="rounded-xl bg-rose-500 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-600 disabled:opacity-50"
+                >
+                  {alertBusy ? 'Verifying...' : 'Verify Against Bank Feed'}
+                </button>
+              </div>
+            </form>
 
-        {/* FCCPC Guardrail Lab */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-4 flex items-center gap-2">
-            <Scale className="h-4 w-4 text-blue-600" />
-            <h2 className="text-sm font-semibold text-slate-900">
-              3. FCCPC & CBN Ethical Recovery Guardrail Lab
-            </h2>
-          </div>
+            <div className="flex flex-col justify-center rounded-2xl border border-slate-100 bg-slate-50/70 p-5 text-xs">
+              {alertResult ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                        alertResult.verdict === 'VERIFIED_BANK_CREDIT'
+                          ? 'bg-sky-100 text-sky-700'
+                          : 'bg-rose-100 text-rose-700'
+                      }`}
+                    >
+                      {alertResult.verdict}
+                    </span>
+                    <span className="font-mono text-sm font-bold text-slate-800">
+                      Risk {alertResult.riskScore}/100
+                    </span>
+                  </div>
+                  <ul className="space-y-1.5 text-slate-600">
+                    {alertResult.flags.map((f, i) => (
+                      <li key={i}>• {f}</li>
+                    ))}
+                  </ul>
+                  <p className="rounded-xl bg-white p-3 font-semibold text-slate-800 ring-1 ring-slate-200/70">
+                    {alertResult.recommendedAction}
+                  </p>
+                </div>
+              ) : (
+                <div className="text-center text-slate-400">
+                  Cross-check any claimed transfer screenshot against real bank credits.
+                </div>
+              )}
+            </div>
+          </motion.section>
+        )}
 
-          <form onSubmit={runFccpc} className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Proposed Outbound Debt / Arrears Message
-              </label>
-              <textarea
-                rows={4}
-                value={fccpcMsg}
-                onChange={(e) => setFccpcMsg(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
-                Scheduled Send Hour (Africa/Lagos WAT, 0–23 — Permitted: 08:00–20:00)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={23}
-                value={fccpcHourWat}
-                onChange={(e) => setFccpcHourWat(e.target.value)}
-                className="w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-              />
-            </div>
-            <div className="flex flex-wrap gap-2">
+        {tab === 'fccpc' && (
+          <motion.section
+            key="fccpc"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="grid grid-cols-1 gap-6 rounded-2xl border border-slate-200/70 bg-white/90 p-6 shadow-[0_2px_14px_-4px_rgba(15,23,42,0.05)] lg:grid-cols-2"
+          >
+            <form onSubmit={runFccpc} className="space-y-3.5">
+              <div>
+                <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                  Outbound Collection Draft
+                </label>
+                <textarea
+                  rows={4}
+                  value={fccpcMsg}
+                  onChange={(e) => setFccpcMsg(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-xs text-slate-900"
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-500">
+                    WAT Hour (08–20)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={23}
+                    value={fccpcHourWat}
+                    onChange={(e) => setFccpcHourWat(e.target.value)}
+                    className="w-24 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs text-slate-900"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFccpcMsg(
+                      'Hello Mr. Abdullahi, reply 1 to split your balance into two convenient weekly payments via your virtual account.',
+                    );
+                    setFccpcHourWat('11');
+                  }}
+                  className="mt-5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-medium text-slate-600 hover:border-sky-300 hover:text-sky-600"
+                >
+                  Load Clean Sample
+                </button>
+              </div>
               <button
                 type="submit"
                 disabled={fccpcBusy}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-xl bg-gradient-to-r from-sky-400 to-blue-400 px-5 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500 disabled:opacity-50"
               >
-                {fccpcBusy ? 'Auditing Compliance...' : 'Test FCCPC Compliance'}
+                {fccpcBusy ? 'Checking...' : 'Check FCCPC Compliance'}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFccpcMsg(
-                    'Hello Mr. Abdullahi, we appreciate your business. Reply 1 to split your overdue balance into two convenient weekly payments via your dedicated virtual account.',
-                  );
-                  setFccpcHourWat('11');
-                }}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-700"
-              >
-                Load Compliant Sample
-              </button>
-            </div>
-          </form>
+            </form>
 
-          {fccpcResult && (
-            <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs">
-              <span
-                className={`inline-block rounded px-2.5 py-0.5 font-bold ${
-                  fccpcResult.allowed
-                    ? 'bg-blue-100 text-blue-800'
-                    : 'bg-red-100 text-red-700'
-                }`}
-              >
-                {fccpcResult.allowed ? 'ALLOWED — FCCPC & CBN COMPLIANT' : 'BLOCKED BY GUARDRAIL'}
-              </span>
-              {fccpcResult.violations.length > 0 ? (
-                <ul className="mt-2 list-disc space-y-1 pl-4 text-rose-700">
-                  {fccpcResult.violations.map((v, i) => (
-                    <li key={i}>{v}</li>
-                  ))}
-                </ul>
+            <div className="flex flex-col justify-center rounded-2xl border border-slate-100 bg-slate-50/70 p-5 text-xs">
+              {fccpcResult ? (
+                <div className="space-y-3">
+                  <span
+                    className={`inline-block rounded-full px-3 py-1 text-[11px] font-bold ${
+                      fccpcResult.allowed
+                        ? 'bg-sky-100 text-sky-700'
+                        : 'bg-rose-100 text-rose-700'
+                    }`}
+                  >
+                    {fccpcResult.allowed ? 'ALLOWED — COMPLIANT' : 'BLOCKED BY GUARDRAIL'}
+                  </span>
+                  {fccpcResult.violations.length > 0 ? (
+                    <ul className="space-y-1.5 text-rose-600">
+                      {fccpcResult.violations.map((v, i) => (
+                        <li key={i}>• {v}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="font-medium text-sky-700">
+                      Passed ethical wording & 08:00–20:00 WAT checks.
+                    </p>
+                  )}
+                </div>
               ) : (
-                <p className="mt-2 font-medium text-blue-700">
-                  Message passed ethical language, anti-shaming, and 08:00–20:00 WAT checks.
-                </p>
+                <div className="text-center text-slate-400">
+                  Test outbound collection copy against hardcoded FCCPC/CBN rules.
+                </div>
               )}
             </div>
-          )}
-        </section>
-      </div>
-    </div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+    </PageFade>
   );
 }
 
 export default function AgentsPage() {
   return (
-    <Suspense fallback={<div className="text-sm text-slate-500">Loading Agents Lab...</div>}>
+    <Suspense fallback={<div className="text-sm text-slate-400">Loading Agents Lab...</div>}>
       <AgentsLabInner />
     </Suspense>
   );

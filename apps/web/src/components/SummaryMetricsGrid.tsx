@@ -1,73 +1,66 @@
 'use client';
 
-import { AlertTriangle, Banknote, CheckCircle2, Coins, ShieldCheck } from 'lucide-react';
 import type { PackAuditDto } from '@/lib/api-client';
-import { formatNairaFromKobo } from '@/lib/format';
+import { AnimatedNaira, StaggerCard, StaggerGrid } from './MotionPrimitives';
 
 interface SummaryMetricsGridProps {
   audit: PackAuditDto;
 }
 
 export function SummaryMetricsGrid({ audit }: SummaryMetricsGridProps) {
-  const feePct = (audit.tenant.recoveryFeeBps / 100).toFixed(1);
+  const feePct = (audit.tenant.recoveryFeeBps / 100).toFixed(0);
 
   const cards = [
     {
-      label: 'Total Expected / Billed',
-      value: formatNairaFromKobo(audit.totalExpectedKobo),
-      sub: `${audit.totalObligations} audited obligations`,
-      icon: <Banknote className="h-4 w-4 text-slate-500" />,
-      accent: 'border-slate-200 bg-white',
-      valueClass: 'text-slate-900',
+      label: 'Expected',
+      kobo: audit.totalExpectedKobo,
+      tag: `${audit.totalObligations} items`,
+      valCls: 'text-slate-900',
     },
     {
-      label: 'Verified Bank Credits',
-      value: formatNairaFromKobo(audit.totalSettledKobo),
-      sub: 'Confirmed on bank feed (excl. fake alerts)',
-      icon: <ShieldCheck className="h-4 w-4 text-sky-600" />,
-      accent: 'border-slate-200 bg-white',
-      valueClass: 'text-sky-700',
+      label: 'Bank Verified',
+      kobo: audit.totalSettledKobo,
+      tag: 'Confirmed',
+      valCls: 'text-slate-700',
     },
     {
-      label: 'Recoverable Cash Leakage',
-      value: formatNairaFromKobo(audit.totalRecoverableLeakageKobo),
-      sub: `${audit.leakageRatePct}% trapped / short-paid leakage`,
-      icon: <AlertTriangle className="h-4 w-4 text-amber-600" />,
-      accent: 'border-amber-200 bg-amber-50/50',
-      valueClass: 'text-amber-700',
+      label: 'Trapped Leakage',
+      kobo: audit.totalRecoverableLeakageKobo,
+      tag: `${audit.leakageRatePct}%`,
+      valCls: 'text-sky-600',
     },
     {
-      label: 'Cash Recovered via RecoupOS',
-      value: formatNairaFromKobo(audit.totalRecoveredKobo),
-      sub: `${audit.hitlQueueCount} item(s) awaiting HITL sign-off`,
-      icon: <CheckCircle2 className="h-4 w-4 text-blue-600" />,
-      accent: 'border-blue-200 bg-blue-50/50',
-      valueClass: 'text-blue-700',
+      label: 'Recovered',
+      kobo: audit.totalRecoveredKobo,
+      tag: audit.hitlQueueCount > 0 ? `${audit.hitlQueueCount} review` : 'Clear',
+      valCls: 'text-slate-900',
     },
     {
-      label: `Projected GaaS Fee (${feePct}%)`,
-      value: formatNairaFromKobo(audit.estimatedCommissionKobo),
-      sub: '₦0 upfront · Paid only on verified recovery',
-      icon: <Coins className="h-4 w-4 text-indigo-600" />,
-      accent: 'border-indigo-200 bg-indigo-50/50',
-      valueClass: 'text-indigo-700',
+      label: `GaaS Fee (${feePct}%)`,
+      kobo: audit.estimatedCommissionKobo,
+      tag: '₦0 upfront',
+      valCls: 'text-blue-500',
     },
   ];
 
   return (
-    <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-5">
+    <StaggerGrid className="grid grid-cols-2 gap-3.5 xl:grid-cols-5">
       {cards.map((card) => (
-        <div key={card.label} className={`rounded-xl border p-4 shadow-sm ${card.accent}`}>
+        <StaggerCard
+          key={card.label}
+          className="rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.05)]"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">{card.label}</span>
-            {card.icon}
+            <span className="text-[11px] font-medium text-slate-400">{card.label}</span>
+            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-600">
+              {card.tag}
+            </span>
           </div>
-          <div className={`tabular-nums mt-2 text-2xl font-bold tracking-tight ${card.valueClass}`}>
-            {card.value}
+          <div className={`mt-2.5 text-xl font-bold tracking-tight ${card.valCls}`}>
+            <AnimatedNaira kobo={card.kobo} />
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-500">{card.sub}</div>
-        </div>
+        </StaggerCard>
       ))}
-    </section>
+    </StaggerGrid>
   );
 }

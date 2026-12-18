@@ -15,7 +15,7 @@ export const healthcareHmoPack: IndustryPackDefinition = {
   regulatorOrStandard: 'NHIA Act 2022 (1-Hour PA Authorization Standard) & NDPA 2023',
   defaultRecoveryFeeBps: 1500, // 15% on dead HMO recoveries
   slaHours: 1, // 60-min NHIA PA SLA
-  accentColor: '#2563eb',
+  accentColor: '#38bdf8',
   counterpartyLabel: 'HMO',
   obligationLabel: 'Patient Claim Line',
   evidenceLabel: 'PA Code & Clinical Proof',
