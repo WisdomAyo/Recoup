@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { Calculator, Lock, Scale, ShieldCheck } from 'lucide-react';
+import { BrandLogo, type BrandKey } from './BrandLogos';
 import { KineticCard } from './KineticPrimitives';
 
 const PILLARS = [
@@ -27,7 +28,16 @@ const PILLARS = [
   },
 ];
 
-const RAILS = ['WhatsApp Cloud', 'Mono Bank Feed', 'Paystack Virtual', 'NIBSS e-Mandate', 'Gemini 4 ZDR', 'NHIA Ready'];
+const RAILS: readonly { name: string; brand: BrandKey }[] = [
+  { name: 'WhatsApp', brand: 'whatsapp' },
+  { name: 'Mono', brand: 'mono' },
+  { name: 'Paystack', brand: 'paystack' },
+  { name: 'Moniepoint', brand: 'moniepoint' },
+  { name: 'OPay', brand: 'opay' },
+  { name: 'NIBSS', brand: 'nibss' },
+  { name: 'Google Gemini', brand: 'gemini' },
+  { name: 'Cloudflare R2', brand: 'cloudflare' },
+];
 
 export function TrustSecurityStrip() {
   return (
@@ -55,17 +65,18 @@ export function TrustSecurityStrip() {
         })}
       </div>
 
-      {/* Connected Nigerian Infrastructure Strip */}
-      <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white/70 px-5 py-4 backdrop-blur-md">
+      {/* Connected Nigerian Infrastructure Strip with Authentic Brand Logos */}
+      <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white/80 px-5 py-4 shadow-sm backdrop-blur-md">
         <span className="mr-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Built on Nigerian Rails
+          Built on Trusted Rails
         </span>
         {RAILS.map((rail) => (
           <span
-            key={rail}
-            className="rounded-full border border-sky-100 bg-sky-50/60 px-3 py-1 text-[11px] font-semibold text-slate-600"
+            key={rail.name}
+            className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm"
           >
-            {rail}
+            <BrandLogo brand={rail.brand} className="h-4 w-4 shrink-0" />
+            {rail.name}
           </span>
         ))}
       </div>

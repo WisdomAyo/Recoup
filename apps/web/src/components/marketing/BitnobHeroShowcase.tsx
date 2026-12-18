@@ -6,36 +6,45 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CheckCircle2,
-  Landmark,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Wifi,
 } from 'lucide-react';
 import { AnimatedNaira } from '@/components/MotionPrimitives';
+import { BrandLogo, type BrandKey } from './BrandLogos';
 import { KineticCard, MagneticButton, MaskedWordReveal } from './KineticPrimitives';
 
-const LIVE_ALERTS = [
+const LIVE_ALERTS: Array<{
+  id: string;
+  brand: BrandKey;
+  title: string;
+  sub: string;
+  amount: string;
+  tone: 'sky' | 'rose';
+}> = [
   {
     id: 'hyg',
+    brand: 'nhia',
     title: 'Hygeia HMO Appeal Credited',
     sub: 'PA-HYG-902145 verified · Ikeja Hospital',
     amount: '+₦650,000',
-    tone: 'sky' as const,
+    tone: 'sky',
   },
   {
     id: 'opay',
+    brand: 'opay',
     title: 'Fake OPay Alert Blocked',
     sub: 'Zero NIP settlement · Cement truck held',
     amount: '₦1.95M Saved',
-    tone: 'rose' as const,
+    tone: 'rose',
   },
   {
     id: 'msc',
-    title: 'MSC Container Deposit Refund',
+    brand: 'maersk',
+    title: 'Container Deposit Refund',
     sub: 'Stamped EIR matched · Apapa Depot',
     amount: '+₦2,400,000',
-    tone: 'sky' as const,
+    tone: 'sky',
   },
 ];
 
@@ -126,7 +135,10 @@ export function BitnobHeroShowcase() {
               48-Hr Free Audit
             </span>
             <span className="inline-flex items-center gap-1.5 font-medium">
-              <Landmark className="h-4 w-4 text-sky-500" />
+              <span className="inline-flex -space-x-1">
+                <BrandLogo brand="mono" className="h-4 w-4 rounded-sm ring-1 ring-white" />
+                <BrandLogo brand="paystack" className="h-4 w-4 rounded-sm ring-1 ring-white" />
+              </span>
               Mono & Paystack Rails
             </span>
           </motion.div>
@@ -224,17 +236,13 @@ export function BitnobHeroShowcase() {
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                      className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                         currentAlert.tone === 'rose'
-                          ? 'bg-rose-50 text-rose-500'
-                          : 'bg-sky-50 text-sky-500'
+                          ? 'border-rose-200/80 bg-rose-50/70'
+                          : 'border-sky-200/80 bg-sky-50/60'
                       }`}
                     >
-                      {currentAlert.tone === 'rose' ? (
-                        <ShieldAlert className="h-4 w-4" />
-                      ) : (
-                        <CheckCircle2 className="h-4 w-4" />
-                      )}
+                      <BrandLogo brand={currentAlert.brand} className="h-6 w-6" />
                     </span>
                     <div>
                       <div className="text-xs font-bold text-slate-900">{currentAlert.title}</div>

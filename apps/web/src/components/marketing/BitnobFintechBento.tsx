@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Landmark, Lock, ShieldAlert, Unlock } from 'lucide-react';
+import { ArrowRight, Lock, Unlock } from 'lucide-react';
+import { BrandLogo } from './BrandLogos';
 import { KineticCard } from './KineticPrimitives';
 
 const PRESET_RATES = [
@@ -84,7 +85,7 @@ export function BitnobFintechBento() {
         <div className="mt-4 grid grid-cols-1 items-center gap-3 sm:grid-cols-11">
           <div className="rounded-2xl border border-sky-200/80 bg-sky-50/70 p-4 sm:col-span-5">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase text-sky-600">
-              <Landmark className="h-3.5 w-3.5" /> You Keep
+              <BrandLogo brand="paystack" className="h-3.5 w-3.5" /> You Keep
             </div>
             <div className="tabular-nums mt-1 text-2xl font-bold text-slate-900">
               ₦{clientKeepsM.toFixed(2)}M
@@ -171,9 +172,9 @@ export function BitnobFintechBento() {
                 </div>
               </div>
             </div>
-            <ShieldAlert
-              className={`h-4 w-4 ${autoFreezeEnabled ? 'text-sky-400' : 'text-rose-400'}`}
-            />
+            <div className="flex items-center gap-2">
+              <BrandLogo brand="opay" className="h-6 w-6" />
+            </div>
           </div>
         </motion.div>
       </KineticCard>
