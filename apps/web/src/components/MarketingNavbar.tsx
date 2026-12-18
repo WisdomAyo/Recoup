@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { motion, useScroll, useSpring } from 'framer-motion';
 import { ArrowRight, Layers } from 'lucide-react';
 
 const LINKS = [
@@ -12,14 +13,19 @@ const LINKS = [
 
 export function MarketingNavbar() {
   const pathname = usePathname();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-400 text-white shadow-sm shadow-sky-200">
+          <motion.div
+            whileHover={{ rotate: 8, scale: 1.05 }}
+            className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-400 text-white shadow-sm shadow-sky-200"
+          >
             <Layers className="h-4 w-4" />
-          </div>
+          </motion.div>
           <span className="text-base font-bold tracking-tight text-slate-900">RecoupOS</span>
         </Link>
 
@@ -64,6 +70,12 @@ export function MarketingNavbar() {
           </Link>
         </div>
       </div>
+
+      {/* Silky Soft Sky Scroll Progress Line */}
+      <motion.div
+        style={{ scaleX, transformOrigin: '0% 50%' }}
+        className="h-[2px] w-full bg-gradient-to-r from-sky-300 via-sky-400 to-blue-400"
+      />
     </header>
   );
 }
