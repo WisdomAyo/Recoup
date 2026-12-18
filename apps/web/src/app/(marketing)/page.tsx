@@ -7,13 +7,17 @@ import { AnimatedNaira } from '@/components/MotionPrimitives';
 import { AnimatedRecoveryPipeline } from '@/components/marketing/AnimatedRecoveryPipeline';
 import { BeforeAfterSlider } from '@/components/marketing/BeforeAfterSlider';
 import { IndustryVisualBento } from '@/components/marketing/IndustryVisualBento';
+import { InteractiveFaqSection } from '@/components/marketing/InteractiveFaqSection';
 import {
   KineticCard,
   LiveProofMarquee,
   MagneticButton,
   MaskedWordReveal,
 } from '@/components/marketing/KineticPrimitives';
+import { NigerianCustomerStories } from '@/components/marketing/NigerianCustomerStories';
+import { TrustSecurityStrip } from '@/components/marketing/TrustSecurityStrip';
 import { VisualStoryTimeline } from '@/components/marketing/VisualStoryTimeline';
+import { WhatsAppLiveMockupSection } from '@/components/marketing/WhatsAppLiveMockupSection';
 
 export default function LandingPage() {
   return (
@@ -30,7 +34,7 @@ export default function LandingPage() {
         className="pointer-events-none absolute -right-24 top-28 -z-10 h-[26rem] w-[26rem] rounded-full bg-blue-200/35 blur-3xl"
       />
 
-      {/* HERO WITH WORD-BY-WORD MASK REVEAL & MAGNETIC CTAS */}
+      {/* 1. HERO WITH WORD-BY-WORD MASK REVEAL & MAGNETIC CTAS */}
       <section className="mx-auto max-w-5xl px-5 pt-14 text-center lg:px-8 lg:pt-20">
         <motion.span
           initial={{ opacity: 0, scale: 0.94 }}
@@ -84,7 +88,6 @@ export default function LandingPage() {
           </MagneticButton>
         </motion.div>
 
-        {/* Compact Live Telemetry Pill */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -110,23 +113,28 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* SILKY INFINITE MARQUEE RIBBON */}
+      {/* 2. SILKY INFINITE MARQUEE RIBBON */}
       <section className="mx-auto mt-10 max-w-6xl px-5 lg:px-8">
         <LiveProofMarquee />
       </section>
 
-      {/* CENTERPIECE 1: CLICKABLE INTERACTIVE PICTORIAL RECOVERY PIPELINE */}
+      {/* 3. CLICKABLE INTERACTIVE PICTORIAL RECOVERY PIPELINE */}
       <section className="mx-auto mt-8 max-w-6xl px-5 lg:px-8">
         <AnimatedRecoveryPipeline />
       </section>
 
-      {/* CENTERPIECE 2: INTERACTIVE DRAGGABLE BEFORE / AFTER WIPE SLIDER */}
-      <section className="mx-auto mt-20 max-w-5xl px-5 lg:px-8">
+      {/* 4. INTERACTIVE DRAGGABLE BEFORE / AFTER WIPE SLIDER */}
+      <section className="mx-auto mt-24 max-w-5xl px-5 lg:px-8">
         <BeforeAfterSlider />
       </section>
 
-      {/* CENTERPIECE 3: 3D SPOTLIGHT PICTORIAL STORY TIMELINE */}
-      <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+      {/* 5. INTERACTIVE WHATSAPP LIVE PHONE MOCKUP */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
+        <WhatsAppLiveMockupSection />
+      </section>
+
+      {/* 6. 3D SPOTLIGHT PICTORIAL 3-STEP STORY */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <div className="mb-10 text-center">
           <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
             How It Flows
@@ -138,8 +146,8 @@ export default function LandingPage() {
         <VisualStoryTimeline />
       </section>
 
-      {/* CENTERPIECE 4: 3D SPOTLIGHT KINETIC 5-INDUSTRY BENTO */}
-      <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+      {/* 7. 3D SPOTLIGHT KINETIC 5-INDUSTRY BENTO */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
@@ -159,8 +167,34 @@ export default function LandingPage() {
         <IndustryVisualBento />
       </section>
 
-      {/* CLIENT VS OPERATOR 3D KINETIC DOORS */}
-      <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+      {/* 8. BANK-GRADE SECURITY, NDPA & NIGERIAN RAILS */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
+        <div className="mb-10 text-center">
+          <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
+            Trust & Compliance
+          </span>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Engineered for Nigerian Financial Integrity
+          </h2>
+        </div>
+        <TrustSecurityStrip />
+      </section>
+
+      {/* 9. REAL NIGERIAN PROOF STORIES */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
+        <div className="mb-10 text-center">
+          <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
+            Real Outcomes
+          </span>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Recovered Across Lagos, Abuja & Apapa
+          </h2>
+        </div>
+        <NigerianCustomerStories />
+      </section>
+
+      {/* 10. CLIENT VS OPERATOR 3D KINETIC DOORS */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <KineticCard className="rounded-3xl border border-slate-200/80 bg-white/90 shadow-sm">
             <div className="flex items-center justify-between gap-4 p-7">
@@ -206,6 +240,58 @@ export default function LandingPage() {
             </div>
           </KineticCard>
         </div>
+      </section>
+
+      {/* 11. SPRING-ANIMATED QUICK FAQ */}
+      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
+        <div className="mb-8 text-center">
+          <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">FAQ</span>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Common Questions
+          </h2>
+        </div>
+        <InteractiveFaqSection />
+      </section>
+
+      {/* 12. SOFT SKY AURORA FINAL CTA BANNER */}
+      <section className="mx-auto mt-24 max-w-5xl px-5 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          className="relative overflow-hidden rounded-[32px] border border-sky-200/80 bg-gradient-to-br from-sky-50 via-white to-blue-50/90 p-10 text-center shadow-[0_24px_60px_-24px_rgba(56,189,248,0.3)] sm:p-14"
+        >
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-sky-600 shadow-sm ring-1 ring-sky-200/70">
+            <Sparkles className="h-3.5 w-3.5" />
+            48-Hour Forensic Audit
+          </span>
+          <h2 className="mx-auto mt-4 max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            Stop leaving millions trapped in unpaid bills.
+          </h2>
+          <p className="mx-auto mt-2.5 max-w-md text-xs text-slate-500 sm:text-sm">
+            Send your last 90 days of statements. Pay ₦0 upfront — only a % when cash hits your
+            bank.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <MagneticButton>
+              <Link
+                href="/free-audit"
+                className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-400 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500"
+              >
+                Request Free 90-Day Audit
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </MagneticButton>
+            <MagneticButton>
+              <Link
+                href="/client"
+                className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 shadow-sm hover:border-sky-300 hover:text-sky-600"
+              >
+                Explore Client Portal
+              </Link>
+            </MagneticButton>
+          </div>
+        </motion.div>
       </section>
     </div>
   );
