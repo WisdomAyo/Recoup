@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { IndustryPackId } from '@recoupos/core';
 import { defaultPackRegistry } from '@recoupos/packs';
 import { auditService } from '../services/audit.service.js';
+import { buildSampleWorkbookBuffer } from '../services/document-parser.service.js';
+import { ApiError } from '../middleware/error-handler.js';
 import { workspaceRepository } from '../repositories/workspace.repository.js';
 
 const packIdSchema = z.enum([
@@ -50,6 +52,42 @@ export const packsController = {
       const body = csvUploadSchema.parse(req.body);
       const result = auditService.ingestCsvBatch(packId, body.csvText, body.counterpartyId);
       res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async uploadAuditFile(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const packId = parsePackId(req.params.packId);
+      const file = req.file;
+      if (!file) {
+        throw new ApiError(400, 'No file uploaded. Send multipart form-data with field name "file".');
+      }
+      const counterpartyId =
+        typeof req.body?.counterpartyId === 'string' && req.body.counterpartyId
+          ? req.body.counterpartyId
+          : undefined;
+      const result = await auditService.ingestUploadedFile(packId, file, counterpartyId);
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  downloadSampleXlsx(req: Request, res: Response, next: NextFunction): void {
+    try {
+      const packId = parsePackId(req.params.packId);
+      const buffer = buildSampleWorkbookBuffer(packId);
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="RecoupOS-Sample-${packId}.xlsx"`,
+      );
+      res.send(buffer);
     } catch (err) {
       next(err);
     }

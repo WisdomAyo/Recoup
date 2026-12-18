@@ -184,6 +184,27 @@ export interface AuditLeadDto {
   createdAt: string;
 }
 
+export interface UploadedAuditFileResult {
+  extraction: {
+    fileName: string;
+    fileType: 'xlsx' | 'csv' | 'pdf' | 'image';
+    extractor: 'sheetjs-deterministic' | 'gemini-4-hydrogen-multimodal';
+    detectedColumns?: string[];
+    rows: Array<{
+      ref: string;
+      subject: string;
+      description: string;
+      expectedNaira: number;
+      paidNaira: number;
+      reason: string;
+      bankVerified: boolean;
+      authCode?: string;
+    }>;
+  };
+  importedCount: number;
+  audit: PackAuditDto;
+}
+
 export interface FccpcCheckResult {
   allowed: boolean;
   violations: string[];
@@ -218,6 +239,31 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify({ csvText, counterpartyId }),
     }),
+  uploadAuditFile: async (
+    packId: IndustryPackId,
+    file: File,
+    counterpartyId?: string,
+  ): Promise<UploadedAuditFileResult> => {
+    const form = new FormData();
+    form.append('file', file);
+    if (counterpartyId) form.append('counterpartyId', counterpartyId);
+
+    const res = await fetch(`${API_BASE}/api/v1/packs/${packId}/audit/file`, {
+      method: 'POST',
+      body: form,
+    });
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error || `File upload failed (${res.status})`);
+    }
+
+    return res.json() as Promise<UploadedAuditFileResult>;
+  },
+  getSampleXlsxUrl: (packId: IndustryPackId) =>
+    `${API_BASE}/api/v1/packs/${packId}/audit/sample-xlsx`,
+  getExecutivePdfUrl: (packId: IndustryPackId) =>
+    `${API_BASE}/api/v1/packs/${packId}/reports/executive.pdf`,
   approveHitl: (packId: IndustryPackId, entryId: string, reviewerName = 'MD / Ops Lead') =>
     request<PackAuditDto>(`/packs/${packId}/cases/${entryId}/approve`, {
       method: 'POST',

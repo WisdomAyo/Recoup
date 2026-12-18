@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, FileBarChart2, MessageSquare, ShieldCheck, ThumbsUp } from 'lucide-react';
+import { CheckCircle2, Download, FileBarChart2, MessageSquare, ShieldCheck, ThumbsUp } from 'lucide-react';
 import {
   AnimatedNaira,
   PageFade,
@@ -98,11 +98,18 @@ function ClientPortalInner() {
           <button
             type="button"
             onClick={openMyReport}
-            className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-400 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 hover:from-sky-500 hover:to-blue-500"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-600"
           >
             <FileBarChart2 className="h-3.5 w-3.5" />
-            My Report
+            Preview
           </button>
+          <a
+            href={apiClient.getExecutivePdfUrl(packId)}
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-400 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-sky-200 hover:from-sky-500 hover:to-blue-500"
+          >
+            <Download className="h-3.5 w-3.5" />
+            PDF Report
+          </a>
         </div>
       </header>
 

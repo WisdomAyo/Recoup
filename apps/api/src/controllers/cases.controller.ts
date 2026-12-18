@@ -68,6 +68,22 @@ export const casesController = {
     }
   },
 
+  async downloadExecutiveReportPdf(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const packId = parsePackId(req.params.packId);
+      const { buffer, fileName } = await auditService.generateExecutiveReportPdf(packId);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      res.send(buffer);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   getCounterpartyAppealPacket(req: Request, res: Response, next: NextFunction): void {
     try {
       const packId = parsePackId(req.params.packId);

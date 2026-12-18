@@ -1,10 +1,16 @@
 import { Router } from 'express';
+import multer from 'multer';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { casesController } from '../controllers/cases.controller.js';
 import { packsController, parsePackId } from '../controllers/packs.controller.js';
 import { webhooksController } from '../controllers/webhooks.controller.js';
 import { workspaceRepository } from '../repositories/workspace.repository.js';
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB max PDF/Excel remittance upload
+});
 
 const auditLeadSchema = z.object({
   companyName: z.string().min(2),
@@ -66,12 +72,15 @@ export function createApiRouter(): Router {
   router.get('/packs', packsController.listPacks);
   router.post('/demo/reset', packsController.resetDemo);
 
-  // Per-Pack Forensic Audits & CSV Batch Ingestion
+  // Per-Pack Forensic Audits, Real Excel/PDF File Uploads & CSV Ingestion
   router.get('/packs/:packId/audit', packsController.getPackAudit);
   router.post('/packs/:packId/audit/csv', packsController.ingestCsv);
+  router.post('/packs/:packId/audit/file', upload.single('file'), packsController.uploadAuditFile);
+  router.get('/packs/:packId/audit/sample-xlsx', packsController.downloadSampleXlsx);
 
-  // Executive Reports & Counterparty Appeal Packets
+  // Executive Reports (Text + Branded Print-Ready PDF) & Counterparty Appeal Packets
   router.get('/packs/:packId/reports/executive', casesController.getExecutiveReport);
+  router.get('/packs/:packId/reports/executive.pdf', casesController.downloadExecutiveReportPdf);
   router.get(
     '/packs/:packId/counterparties/:counterpartyId/appeal-packet',
     casesController.getCounterpartyAppealPacket,

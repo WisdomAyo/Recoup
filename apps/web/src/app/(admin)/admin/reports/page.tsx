@@ -120,11 +120,18 @@ export default function AdminReportsPage() {
               <button
                 type="button"
                 onClick={handleDownload}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:border-sky-300 hover:text-sky-600"
+              >
+                <Download className="h-3.5 w-3.5" />
+                .txt
+              </button>
+              <a
+                href={apiClient.getExecutivePdfUrl(packId)}
                 className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-sky-400 to-blue-400 px-3 py-1.5 text-[11px] font-semibold text-white hover:from-sky-500 hover:to-blue-500"
               >
                 <Download className="h-3.5 w-3.5" />
-                Export
-              </button>
+                Branded PDF
+              </a>
             </div>
           </div>
 

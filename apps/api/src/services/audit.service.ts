@@ -3,6 +3,7 @@ import {
   buildExecutiveLeakageReport,
   computeCommissionKobo,
   formatNaira,
+  nairaToKobo,
   parseNairaString,
   runAdditiveReconciliation,
   sumKobo,
@@ -14,6 +15,13 @@ import {
 import { defaultPackRegistry } from '@recoupos/packs';
 import { ApiError } from '../middleware/error-handler.js';
 import { workspaceRepository } from '../repositories/workspace.repository.js';
+import {
+  extractRowsFromPdfOrImage,
+  parseSpreadsheetBuffer,
+  type DocumentExtractionResult,
+  type ParsedAuditRow,
+} from './document-parser.service.js';
+import { generateExecutiveLeakagePdf } from './pdf-report.service.js';
 
 export interface PortfolioOverview {
   totalExpectedKobo: number;
@@ -222,6 +230,141 @@ export class AuditService {
     const generatedAt = new Date().toISOString();
     const reportText = buildExecutiveLeakageReport(audit.tenant, audit.pack, audit, generatedAt);
     return { reportText, generatedAt };
+  }
+
+  async generateExecutiveReportPdf(
+    packId: IndustryPackId,
+  ): Promise<{ buffer: Buffer; fileName: string }> {
+    const audit = this.getPackAudit(packId);
+    const buffer = await generateExecutiveLeakagePdf(audit.tenant, audit.pack, audit);
+    const slug = audit.tenant.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36);
+    return {
+      buffer,
+      fileName: `RecoupOS-Leakage-Report-${slug}.pdf`,
+    };
+  }
+
+  /**
+   * Commits normalized rows from Excel, CSV, or Gemini PDF extraction into the additive ledger.
+   */
+  ingestParsedRows(
+    packId: IndustryPackId,
+    rows: readonly ParsedAuditRow[],
+    meta: { sourceLabel: string; extractor: string; counterpartyId?: string },
+  ) {
+    const ws = workspaceRepository.getWorkspace(packId);
+    const targetCp =
+      ws.counterparties.find((c) => c.id === meta.counterpartyId) ?? ws.counterparties[0];
+    if (!targetCp) throw new ApiError(400, 'No counterparty configured for pack');
+
+    const newObligations: Obligation[] = [];
+    const newSettlements: Settlement[] = [];
+    const today = new Date().toISOString().slice(0, 10);
+
+    rows.forEach((row, index) => {
+      const expectedKobo = nairaToKobo(row.expectedNaira);
+      const paidKobo = nairaToKobo(row.paidNaira);
+      const obId = `ob_imp_${Date.now()}_${index}`;
+
+      newObligations.push({
+        id: obId,
+        tenantId: ws.tenant.id,
+        counterpartyId: targetCp.id,
+        externalRef: row.ref || `ROW-${index + 1}`,
+        subjectName: row.subject || 'Imported Record',
+        lineDescription: row.description || 'Imported Line Item',
+        serviceDate: today,
+        dueDate: today,
+        expectedKobo,
+        authCode: row.authCode,
+      });
+
+      if (paidKobo > 0 || row.reason.length > 0 || !row.bankVerified) {
+        newSettlements.push({
+          id: `st_imp_${Date.now()}_${index}`,
+          tenantId: ws.tenant.id,
+          counterpartyId: targetCp.id,
+          externalRef: row.ref || `ROW-${index + 1}`,
+          payerName: row.subject || targetCp.name,
+          narration: row.reason || `Imported settlement for ${row.ref}`,
+          settledDate: today,
+          paidKobo,
+          bankSessionId: `IMP-${Date.now()}-${index}`,
+          bankVerified: row.bankVerified,
+          remittanceReason: row.reason || undefined,
+        });
+      }
+    });
+
+    if (newObligations.length === 0) {
+      throw new ApiError(400, 'No valid rows extracted to reconcile.');
+    }
+
+    workspaceRepository.appendObligationsAndSettlements(packId, newObligations, newSettlements);
+    workspaceRepository.appendAuditLog({
+      tenantId: ws.tenant.id,
+      actorType: meta.extractor.includes('gemini') ? 'agent' : 'human',
+      actorName: meta.extractor.includes('gemini')
+        ? 'Gemini 4 Document Extractor'
+        : 'Spreadsheet Audit Upload',
+      action: 'DOCUMENT_BATCH_AUDITED',
+      entityType: 'batch',
+      entityId: packId,
+      detail: `Parsed "${meta.sourceLabel}" via ${meta.extractor} -> audited ${newObligations.length} row(s) against ${targetCp.name}.`,
+    });
+
+    return {
+      importedCount: newObligations.length,
+      audit: this.getPackAudit(packId),
+    };
+  }
+
+  /**
+   * Handles real multipart uploads (.xlsx, .xls, .csv, .pdf, .png, .jpg, .webp).
+   */
+  async ingestUploadedFile(
+    packId: IndustryPackId,
+    file: { originalname: string; mimetype: string; buffer: Buffer },
+    counterpartyId?: string,
+  ): Promise<{
+    extraction: DocumentExtractionResult;
+    importedCount: number;
+    audit: ReturnType<AuditService['getPackAudit']>;
+  }> {
+    const name = file.originalname || 'upload';
+    const mime = (file.mimetype || '').toLowerCase();
+    const isSpreadsheet =
+      /\.(xlsx|xls|csv)$/i.test(name) ||
+      mime.includes('spreadsheet') ||
+      mime.includes('excel') ||
+      mime.includes('csv');
+    const isPdfOrImage =
+      /\.(pdf|png|jpe?g|webp)$/i.test(name) ||
+      mime === 'application/pdf' ||
+      mime.startsWith('image/');
+
+    let extraction: DocumentExtractionResult;
+    if (isSpreadsheet) {
+      extraction = parseSpreadsheetBuffer(file.buffer, name);
+    } else if (isPdfOrImage) {
+      extraction = await extractRowsFromPdfOrImage(file.buffer, name, mime, packId);
+    } else {
+      throw new ApiError(
+        400,
+        `Unsupported file type "${name}". Please upload .xlsx, .xls, .csv, .pdf, .png, or .jpg.`,
+      );
+    }
+
+    const ingested = this.ingestParsedRows(packId, extraction.rows, {
+      sourceLabel: name,
+      extractor: extraction.extractor,
+      counterpartyId,
+    });
+
+    return {
+      extraction,
+      ...ingested,
+    };
   }
 
   generateAppealPacket(packId: IndustryPackId, counterpartyId: string) {

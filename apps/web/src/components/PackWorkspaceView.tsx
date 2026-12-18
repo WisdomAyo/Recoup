@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Bot, CheckCircle2, FileBarChart2, MapPin, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Bot, CheckCircle2, Download, FileBarChart2, MapPin, UploadCloud } from 'lucide-react';
 import { apiClient, type IndustryPackId, type PackAuditDto } from '@/lib/api-client';
 import { CounterpartyPanel } from './CounterpartyPanel';
 import { PageFade } from './MotionPrimitives';
@@ -180,11 +180,18 @@ export function PackWorkspaceView({ packId }: PackWorkspaceViewProps) {
           <button
             type="button"
             onClick={handleOpenExecutiveReport}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-400 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/90 px-3.5 py-2 text-xs font-semibold text-slate-600 transition hover:border-sky-300 hover:text-sky-600"
           >
             <FileBarChart2 className="h-3.5 w-3.5" />
-            Leakage Report
+            Preview
           </button>
+          <a
+            href={apiClient.getExecutivePdfUrl(packId)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-400 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export PDF
+          </a>
         </div>
       </header>
 
