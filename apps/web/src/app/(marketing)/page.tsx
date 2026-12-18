@@ -3,150 +3,90 @@
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles, UserCheck, Wrench } from 'lucide-react';
-import { AnimatedNaira } from '@/components/MotionPrimitives';
-import { AnimatedRecoveryPipeline } from '@/components/marketing/AnimatedRecoveryPipeline';
 import { BeforeAfterSlider } from '@/components/marketing/BeforeAfterSlider';
+import { BitnobFintechBento } from '@/components/marketing/BitnobFintechBento';
+import { BitnobHeroShowcase } from '@/components/marketing/BitnobHeroShowcase';
 import { IndustryVisualBento } from '@/components/marketing/IndustryVisualBento';
 import { InteractiveFaqSection } from '@/components/marketing/InteractiveFaqSection';
-import {
-  KineticCard,
-  LiveProofMarquee,
-  MagneticButton,
-  MaskedWordReveal,
-} from '@/components/marketing/KineticPrimitives';
+import { KineticCard, MagneticButton } from '@/components/marketing/KineticPrimitives';
+import { N8nIntegrationsWall } from '@/components/marketing/N8nIntegrationsWall';
+import { N8nWorkflowCanvas } from '@/components/marketing/N8nWorkflowCanvas';
 import { NigerianCustomerStories } from '@/components/marketing/NigerianCustomerStories';
 import { TrustSecurityStrip } from '@/components/marketing/TrustSecurityStrip';
-import { VisualStoryTimeline } from '@/components/marketing/VisualStoryTimeline';
 import { WhatsAppLiveMockupSection } from '@/components/marketing/WhatsAppLiveMockupSection';
 
 export default function LandingPage() {
   return (
     <div className="relative overflow-hidden pb-24">
-      {/* Drifting Soft-Sky Ambient Aurora Mesh */}
+      {/* Subtle Drifting Soft-Sky Ambient Orbs */}
       <motion.div
         animate={{ x: [0, 36, 0], y: [0, -22, 0], scale: [1, 1.08, 1] }}
-        transition={{ duration: 13, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute -left-24 top-8 -z-10 h-96 w-96 rounded-full bg-sky-200/40 blur-3xl"
       />
       <motion.div
         animate={{ x: [0, -32, 0], y: [0, 26, 0], scale: [1, 1.06, 1] }}
-        transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
         className="pointer-events-none absolute -right-24 top-28 -z-10 h-[26rem] w-[26rem] rounded-full bg-blue-200/35 blur-3xl"
       />
 
-      {/* 1. HERO WITH WORD-BY-WORD MASK REVEAL & MAGNETIC CTAS */}
-      <section className="mx-auto max-w-5xl px-5 pt-14 text-center lg:px-8 lg:pt-20">
-        <motion.span
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.35 }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1 text-xs font-semibold text-sky-600 shadow-sm ring-1 ring-sky-200/80"
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          Pay ₦0 Upfront · Autonomous Recovery for Nigeria
-        </motion.span>
+      {/* 1. BITNOB-STYLE SPLIT FINTECH HERO (Virtual Vault Card + Live Naira Feed) */}
+      <BitnobHeroShowcase />
 
-        <MaskedWordReveal
-          text="Turn messy WhatsApp & PDFs into"
-          accentText="verified cash in your bank."
-          className="mx-auto mt-5 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl"
-        />
+      {/* 2. N8N-STYLE DUAL-ROW OPPOSING NIGERIAN INTEGRATIONS WALL */}
+      <section className="mx-auto mt-16 max-w-6xl px-5 lg:px-8">
+        <div className="mb-4 text-center text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+          Plugs Into Your Existing Nigerian Rails & AI Stack
+        </div>
+        <N8nIntegrationsWall />
+      </section>
 
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.38, duration: 0.4 }}
-          className="mx-auto mt-4 max-w-lg text-sm text-slate-500 sm:text-base"
-        >
-          AI agents that catch short-paid HMOs, fake transfer alerts, overdue credit & trapped
-          deposits — automatically.
-        </motion.p>
+      {/* 3. N8N-STYLE INTERACTIVE DOT-GRID AI NODE-GRAPH WORKFLOW CANVAS */}
+      <section className="mx-auto mt-20 max-w-6xl px-5 lg:px-8">
+        <div className="mb-7 text-center">
+          <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
+            Deterministic Math + Autonomous AI Nodes
+          </span>
+          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Watch Every Recovery Workflow Execute Live
+          </h2>
+          <p className="mx-auto mt-2 max-w-lg text-xs text-slate-500">
+            Switch industries, click <strong>Execute Workflow</strong>, or click any node to inspect
+            real input/output JSON payloads.
+          </p>
+        </div>
+        <N8nWorkflowCanvas />
+      </section>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.46, duration: 0.4 }}
-          className="mt-7 flex flex-wrap items-center justify-center gap-3"
-        >
-          <MagneticButton>
-            <Link
-              href="/free-audit"
-              className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-400 to-blue-400 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-sky-200 transition hover:from-sky-500 hover:to-blue-500"
-            >
-              Get Free 90-Day Audit
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </MagneticButton>
-
-          <MagneticButton>
-            <Link
-              href="/client"
-              className="inline-flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white/90 px-5 py-3.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-sky-300 hover:text-sky-600"
-            >
-              Live Client Portal
-            </Link>
-          </MagneticButton>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.56 }}
-          className="mx-auto mt-8 inline-flex flex-wrap items-center justify-center gap-6 rounded-2xl border border-slate-200/70 bg-white/80 px-6 py-3 text-xs shadow-sm backdrop-blur-md"
-        >
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Detected Leakage</span>
-            <strong className="text-sm font-bold text-slate-900">
-              <AnimatedNaira kobo={1_488_300_000} />
-            </strong>
+      {/* 4. BITNOB-STYLE INTERACTIVE FINTECH CONTROLS (Recovery Split + Fake-Alert Freeze) */}
+      <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
+              Built for Nigerian Cashflow Control
+            </span>
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              Zero Upfront Risk. Instant Fraud Protection.
+            </h2>
           </div>
-          <span className="hidden h-4 w-px bg-slate-200 sm:block" />
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Upfront Fee</span>
-            <strong className="text-sm font-bold text-sky-600">₦0</strong>
-          </div>
-          <span className="hidden h-4 w-px bg-slate-200 sm:block" />
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Audit Speed</span>
-            <strong className="text-sm font-bold text-slate-900">48 hrs</strong>
-          </div>
-        </motion.div>
+          <Link href="/pricing" className="text-xs font-semibold text-sky-600 hover:text-sky-700">
+            Full pricing & ROI →
+          </Link>
+        </div>
+        <BitnobFintechBento />
       </section>
 
-      {/* 2. SILKY INFINITE MARQUEE RIBBON */}
-      <section className="mx-auto mt-10 max-w-6xl px-5 lg:px-8">
-        <LiveProofMarquee />
-      </section>
-
-      {/* 3. CLICKABLE INTERACTIVE PICTORIAL RECOVERY PIPELINE */}
-      <section className="mx-auto mt-8 max-w-6xl px-5 lg:px-8">
-        <AnimatedRecoveryPipeline />
-      </section>
-
-      {/* 4. INTERACTIVE DRAGGABLE BEFORE / AFTER WIPE SLIDER */}
-      <section className="mx-auto mt-24 max-w-5xl px-5 lg:px-8">
-        <BeforeAfterSlider />
-      </section>
-
-      {/* 5. INTERACTIVE WHATSAPP LIVE PHONE MOCKUP */}
+      {/* 5. INTERACTIVE WHATSAPP PHONE MOCKUP */}
       <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <WhatsAppLiveMockupSection />
       </section>
 
-      {/* 6. 3D SPOTLIGHT PICTORIAL 3-STEP STORY */}
-      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
-        <div className="mb-10 text-center">
-          <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
-            How It Flows
-          </span>
-          <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            From WhatsApp Chaos to Bank Credit
-          </h2>
-        </div>
-        <VisualStoryTimeline />
+      {/* 6. DRAGGABLE BEFORE / AFTER CHAOS-TO-CASH SLIDER */}
+      <section className="mx-auto mt-24 max-w-5xl px-5 lg:px-8">
+        <BeforeAfterSlider />
       </section>
 
-      {/* 7. 3D SPOTLIGHT KINETIC 5-INDUSTRY BENTO */}
+      {/* 7. KINETIC 5-INDUSTRY BENTO GRID */}
       <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -154,7 +94,7 @@ export default function LandingPage() {
               5 Sectors · 1 Core Engine
             </span>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Built for Nigerian Cashflows
+              Tailored Packs for Five Nigerian Industries
             </h2>
           </div>
           <Link
@@ -167,24 +107,24 @@ export default function LandingPage() {
         <IndustryVisualBento />
       </section>
 
-      {/* 8. BANK-GRADE SECURITY, NDPA & NIGERIAN RAILS */}
+      {/* 8. PRIVACY, NDPA 2023 & NIGERIAN RAILS STRIP */}
       <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <div className="mb-10 text-center">
           <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
-            Trust & Compliance
+            Enterprise Compliance
           </span>
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Engineered for Nigerian Financial Integrity
+            From Messy Paperwork to Audit-Ready Compliance
           </h2>
         </div>
         <TrustSecurityStrip />
       </section>
 
-      {/* 9. REAL NIGERIAN PROOF STORIES */}
+      {/* 9. REAL NIGERIAN OUTCOMES */}
       <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
         <div className="mb-10 text-center">
           <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">
-            Real Outcomes
+            Proven Impact
           </span>
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Recovered Across Lagos, Abuja & Apapa
@@ -193,8 +133,8 @@ export default function LandingPage() {
         <NigerianCustomerStories />
       </section>
 
-      {/* 10. CLIENT VS OPERATOR 3D KINETIC DOORS */}
-      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
+      {/* 10. CLIENT PORTAL VS OPERATOR CONSOLE 3D DOORS */}
+      <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <KineticCard className="rounded-3xl border border-slate-200/80 bg-white/90 shadow-sm">
             <div className="flex items-center justify-between gap-4 p-7">
@@ -242,8 +182,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 11. SPRING-ANIMATED QUICK FAQ */}
-      <section className="mx-auto mt-28 max-w-6xl px-5 lg:px-8">
+      {/* 11. QUICK FAQ ACCORDION */}
+      <section className="mx-auto mt-24 max-w-6xl px-5 lg:px-8">
         <div className="mb-8 text-center">
           <span className="text-xs font-semibold uppercase tracking-widest text-sky-500">FAQ</span>
           <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -253,7 +193,7 @@ export default function LandingPage() {
         <InteractiveFaqSection />
       </section>
 
-      {/* 12. SOFT SKY AURORA FINAL CTA BANNER */}
+      {/* 12. AURORA FINAL CTA BANNER */}
       <section className="mx-auto mt-24 max-w-5xl px-5 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
