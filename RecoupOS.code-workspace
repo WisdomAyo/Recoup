@@ -1,0 +1,17 @@
+{
+  "folders": [
+    { "name": "RecoupOS (Root)", "path": "." },
+    { "name": "Core Engine (@recoupos/core)", "path": "packages/core" },
+    { "name": "5 Industry Packs (@recoupos/packs)", "path": "packages/packs" },
+    { "name": "Control Plane API (apps/api)", "path": "apps/api" },
+    { "name": "Command Center UI (apps/web)", "path": "apps/web" }
+  ],
+  "settings": {
+    "typescript.tsdk": "node_modules/typescript/lib",
+    "editor.formatOnSave": true,
+    "files.exclude": {
+      "**/.next": true,
+      "**/dist": true
+    }
+  }
+}

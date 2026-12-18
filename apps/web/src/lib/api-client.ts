@@ -1,0 +1,236 @@
+export type IndustryPackId =
+  | 'healthcare_hmo'
+  | 'wholesale_trade'
+  | 'logistics_ports'
+  | 'estates_facilities'
+  | 'credit_mfb';
+
+export interface PortfolioPackCard {
+  packId: IndustryPackId;
+  name: string;
+  shortName: string;
+  subdomain: string;
+  accentColor: string;
+  tenantName: string;
+  city: string;
+  leakageRatePct: number;
+  recoverableLeakageKobo: number;
+  recoveredKobo: number;
+  estimatedCommissionKobo: number;
+  hitlQueueCount: number;
+}
+
+export interface PortfolioOverview {
+  totalExpectedKobo: number;
+  totalSettledKobo: number;
+  totalRecoverableLeakageKobo: number;
+  totalRecoveredKobo: number;
+  totalProjectedCommissionKobo: number;
+  totalHitlPending: number;
+  packs: PortfolioPackCard[];
+}
+
+export interface ReconciliationEntryDto {
+  id: string;
+  obligationId: string;
+  counterpartyId: string;
+  counterpartyName: string;
+  externalRef: string;
+  subjectName: string;
+  lineDescription: string;
+  expectedKobo: number;
+  settledKobo: number;
+  varianceKobo: number;
+  recoverableKobo: number;
+  varianceCategory: string;
+  matchConfidence: number;
+  needsHumanReview: boolean;
+  isThirdPartyPayer: boolean;
+  matchReasons: string[];
+  explanation: string;
+  recommendedAction: string;
+  status: string;
+  estimatedCommissionKobo: number;
+  approvedBy?: string;
+  recoveredKobo: number;
+}
+
+export interface CounterpartySummaryDto {
+  counterpartyId: string;
+  counterpartyName: string;
+  roleLabel: string;
+  obligationCount: number;
+  expectedKobo: number;
+  settledKobo: number;
+  recoverableLeakageKobo: number;
+  recoveredKobo: number;
+  reliabilityScore: number;
+}
+
+export interface AuditLogDto {
+  id: string;
+  actorType: 'agent' | 'human';
+  actorName: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  timestamp: string;
+  detail: string;
+}
+
+export interface PackAuditDto {
+  tenantId: string;
+  tenantName: string;
+  packId: IndustryPackId;
+  totalObligations: number;
+  totalExpectedKobo: number;
+  totalSettledKobo: number;
+  totalVarianceKobo: number;
+  totalRecoverableLeakageKobo: number;
+  totalValidWriteOffKobo: number;
+  totalRecoveredKobo: number;
+  estimatedCommissionKobo: number;
+  hitlQueueCount: number;
+  leakageRatePct: number;
+  byCounterparty: CounterpartySummaryDto[];
+  entries: ReconciliationEntryDto[];
+  pack: {
+    id: IndustryPackId;
+    name: string;
+    shortName: string;
+    subdomain: string;
+    tagline: string;
+    targetBuyers: string;
+    primaryChannels: string[];
+    regulatorOrStandard: string;
+    defaultRecoveryFeeBps: number;
+    slaHours: number;
+    accentColor: string;
+    counterpartyLabel: string;
+    obligationLabel: string;
+    evidenceLabel: string;
+  };
+  tenant: {
+    id: string;
+    name: string;
+    city: string;
+    recoveryFeeBps: number;
+    regulatoryRegistrationId?: string;
+  };
+  auditLogs: AuditLogDto[];
+}
+
+export interface WhatsAppSimResult {
+  extracted: {
+    source: string;
+    intent: string;
+    referenceCode?: string;
+    amountKobo?: number;
+    summary: string;
+    suggestedReply: string;
+    detectedLanguage: string;
+  };
+  guardrailCheck: {
+    allowed: boolean;
+    violations: string[];
+  };
+  slaCountdown?: {
+    deadlineIso: string;
+    breached: boolean;
+    minutesRemaining: number;
+    recommendation: string;
+  };
+  dispatchedReply: string;
+  loggedAuditId: string;
+}
+
+export interface FakeAlertResult {
+  verdict: 'VERIFIED_BANK_CREDIT' | 'SUSPECTED_FAKE_ALERT' | 'PENDING_NIP_SETTLEMENT';
+  riskScore: number;
+  matchedSettlementId?: string;
+  flags: string[];
+  recommendedAction: string;
+}
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4010';
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}/api/v1${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    cache: 'no-store',
+  });
+
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || `API request failed (${res.status})`);
+  }
+
+  return res.json() as Promise<T>;
+}
+
+export const apiClient = {
+  getPortfolio: () => request<PortfolioOverview>('/portfolio'),
+  getPackAudit: (packId: IndustryPackId) => request<PackAuditDto>(`/packs/${packId}/audit`),
+  ingestCsv: (packId: IndustryPackId, csvText: string, counterpartyId?: string) =>
+    request<{ importedCount: number; audit: PackAuditDto }>(`/packs/${packId}/audit/csv`, {
+      method: 'POST',
+      body: JSON.stringify({ csvText, counterpartyId }),
+    }),
+  approveHitl: (packId: IndustryPackId, entryId: string, reviewerName = 'MD / Ops Lead') =>
+    request<PackAuditDto>(`/packs/${packId}/cases/${entryId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewerName }),
+    }),
+  dispatchAppeal: (packId: IndustryPackId, entryId: string, reviewerName = 'Recovery Desk') =>
+    request<PackAuditDto>(`/packs/${packId}/cases/${entryId}/appeal`, {
+      method: 'POST',
+      body: JSON.stringify({ reviewerName }),
+    }),
+  markRecovered: (packId: IndustryPackId, entryId: string, actorName = 'Accounts Desk') =>
+    request<PackAuditDto>(`/packs/${packId}/cases/${entryId}/recover`, {
+      method: 'POST',
+      body: JSON.stringify({ actorName }),
+    }),
+  getExecutiveReport: (packId: IndustryPackId) =>
+    request<{ reportText: string; generatedAt: string }>(`/packs/${packId}/reports/executive`),
+  getAppealPacket: (packId: IndustryPackId, counterpartyId: string) =>
+    request<{
+      subject: string;
+      recipientName: string;
+      recipientEmail?: string;
+      totalDisputedKobo: number;
+      body: string;
+    }>(`/packs/${packId}/counterparties/${counterpartyId}/appeal-packet`),
+  simulateWhatsApp: (payload: {
+    packId: IndustryPackId;
+    senderName: string;
+    fromPhone: string;
+    messageText: string;
+    sendTimeIso?: string;
+  }) =>
+    request<WhatsAppSimResult>('/agents/whatsapp/simulate', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  checkFakeAlert: (payload: {
+    packId: IndustryPackId;
+    claimedAmountNaira: number;
+    claimedSenderName: string;
+    claimedReference: string;
+    claimedBank: string;
+    minutesAgo: number;
+    channelNote?: string;
+  }) =>
+    request<FakeAlertResult>('/agents/fake-alert/check', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  resetDemo: () =>
+    request<{ ok: boolean; portfolio: PortfolioOverview }>('/demo/reset', {
+      method: 'POST',
+    }),
+};

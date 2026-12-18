@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: recoupos-postgres
+    environment:
+      POSTGRES_USER: recoupos
+      POSTGRES_PASSWORD: recoupos
+      POSTGRES_DB: recoupos
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./apps/api/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    container_name: recoupos-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

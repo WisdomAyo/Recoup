@@ -1,0 +1,21 @@
+{
+  "name": "recoupos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RecoupOS — Multi-Industry Autonomous Revenue-Recovery & Leakage-Control GaaS OS for Nigeria",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@recoupos/api & npm run dev --workspace=@recoupos/web",
+    "dev:api": "npm run dev --workspace=@recoupos/api",
+    "dev:web": "npm run dev --workspace=@recoupos/web",
+    "build": "npm run build --workspace=@recoupos/core && npm run build --workspace=@recoupos/packs && npm run build --workspace=@recoupos/api && npm run build --workspace=@recoupos/web",
+    "test": "npm run test --workspace=@recoupos/core",
+    "typecheck": "npm run typecheck --workspace=@recoupos/core && npm run typecheck --workspace=@recoupos/packs && npm run typecheck --workspace=@recoupos/api && npm run typecheck --workspace=@recoupos/web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
