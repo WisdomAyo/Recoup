@@ -1,11 +1,7 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { attachDatabasePool } from '@vercel/functions';
 import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
 import { env } from '../config/env.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { SCHEMA_SQL } from './schema-sql.js';
 
 let pool: Pool | null = null;
 
@@ -19,7 +15,14 @@ export interface DatabaseHealth {
     waiting: number;
     max: number;
   };
+  warning?: string;
   error?: string;
+}
+
+function shouldUseSsl(connectionString: string): boolean {
+  if (/sslmode=disable/i.test(connectionString)) return false;
+  if (/[@/](localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i.test(connectionString)) return false;
+  return true;
 }
 
 export function getPool(): Pool {
@@ -27,14 +30,20 @@ export function getPool(): Pool {
     throw new Error('DATABASE_URL is not configured.');
   }
   if (!pool) {
+    const useSsl = shouldUseSsl(env.databaseUrl);
     pool = new Pool({
       connectionString: env.databaseUrl,
       max: env.pgPoolMax,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: env.isVercel ? 10_000 : 30_000,
+      connectionTimeoutMillis: 8_000,
       statement_timeout: 15_000,
       application_name: 'recoupos-api',
+      ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
     });
+
+    if (env.isVercel) {
+      attachDatabasePool(pool);
+    }
 
     pool.on('error', (err) => {
       console.error('[PostgreSQL Pool Error]', err.message);
@@ -66,17 +75,7 @@ export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>)
 }
 
 export async function runSchemaMigrations(): Promise<void> {
-  const candidates = [
-    path.resolve(__dirname, 'schema.sql'),
-    path.resolve(process.cwd(), 'src/db/schema.sql'),
-    path.resolve(process.cwd(), 'apps/api/src/db/schema.sql'),
-  ];
-  const schemaPath = candidates.find((p) => fs.existsSync(p));
-  if (!schemaPath) {
-    throw new Error(`Could not locate schema.sql in: ${candidates.join(', ')}`);
-  }
-  const sql = fs.readFileSync(schemaPath, 'utf-8');
-  await getPool().query(sql);
+  await getPool().query(SCHEMA_SQL);
 }
 
 export async function checkDatabaseHealth(): Promise<DatabaseHealth> {
@@ -85,6 +84,12 @@ export async function checkDatabaseHealth(): Promise<DatabaseHealth> {
       driver: 'json-fallback',
       connected: true,
       latencyMs: 0,
+      ...(env.localDbIgnoredOnVercel
+        ? {
+            warning:
+              'Localhost DATABASE_URL ignored on Vercel; attach a cloud Postgres store (e.g. Neon) in Vercel Storage for permanent ACID persistence.',
+          }
+        : {}),
     };
   }
   const startedAt = performance.now();

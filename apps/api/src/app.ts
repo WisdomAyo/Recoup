@@ -9,7 +9,20 @@ import {
   generalApiRateLimiter,
   requestObservability,
 } from './middleware/security.middleware.js';
+import { workspaceRepository } from './repositories/workspace.repository.js';
 import { createApiRouter } from './routes/index.js';
+
+let initPromise: Promise<void> | null = null;
+
+function ensureStorageInitialized(): Promise<void> {
+  if (!initPromise) {
+    initPromise = workspaceRepository.init().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
 
 export function createApp() {
   const app = express();
@@ -23,7 +36,7 @@ export function createApp() {
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: false, // API serves JSON/PDFs; Next.js sets page CSP
+      contentSecurityPolicy: false,
     }),
   );
 
@@ -35,7 +48,8 @@ export function createApp() {
           callback(null, true);
           return;
         }
-        if (env.corsOrigins.includes(origin)) {
+        const normalized = origin.replace(/\/$/, '');
+        if (env.corsOrigins.includes(normalized)) {
           callback(null, true);
           return;
         }
@@ -72,6 +86,27 @@ export function createApp() {
   );
 
   app.use(requestObservability);
+
+  // Lazy cold-start storage initialization (idempotent across Vercel Fluid Compute requests)
+  app.use(async (_req, _res, next) => {
+    try {
+      await ensureStorageInitialized();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/', (_req, res) => {
+    res.json({
+      service: 'RecoupOS Control Plane API',
+      status: 'online',
+      version: 'v1',
+      storageDriver: workspaceRepository.driver,
+      health: '/api/v1/health',
+    });
+  });
+
   app.use('/api/v1', generalApiRateLimiter, createApiRouter());
 
   app.use((req, res) => {

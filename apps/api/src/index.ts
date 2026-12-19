@@ -4,12 +4,13 @@ import { env } from './config/env.js';
 import { closeDatabasePool } from './db/postgres.js';
 import { workspaceRepository } from './repositories/workspace.repository.js';
 
+const app = createApp();
+
 let server: Server | null = null;
 let shuttingDown = false;
 
 async function bootstrap(): Promise<void> {
   await workspaceRepository.init();
-  const app = createApp();
 
   server = app.listen(env.port, () => {
     console.log(`\n===================================================================`);
@@ -44,14 +45,19 @@ async function shutdown(signal: string): Promise<void> {
   process.exit(0);
 }
 
-process.on('SIGTERM', () => {
-  void shutdown('SIGTERM');
-});
-process.on('SIGINT', () => {
-  void shutdown('SIGINT');
-});
+// On Vercel Functions (Fluid Compute), Vercel imports the default exported Express app directly.
+if (!env.isVercel && env.nodeEnv !== 'test') {
+  process.on('SIGTERM', () => {
+    void shutdown('SIGTERM');
+  });
+  process.on('SIGINT', () => {
+    void shutdown('SIGINT');
+  });
 
-bootstrap().catch((err) => {
-  console.error('[RecoupOS API] Fatal startup error:', err);
-  process.exit(1);
-});
+  bootstrap().catch((err) => {
+    console.error('[RecoupOS API] Fatal startup error:', err);
+    process.exit(1);
+  });
+}
+
+export default app;

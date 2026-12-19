@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express",
+  "installCommand": "cd ../.. && npm ci && npm run build --workspace=@recoupos/core && npm run build --workspace=@recoupos/packs",
+  "buildCommand": "npm run build"
+}
