@@ -2,7 +2,17 @@ import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
-import helmet from 'helmet';
+import helmetLib from 'helmet';
+
+const helmetFactory = (
+  typeof helmetLib === 'function'
+    ? helmetLib
+    : (
+        helmetLib as unknown as {
+          default: (opts?: Record<string, unknown>) => express.RequestHandler;
+        }
+      ).default
+) as (opts?: Record<string, unknown>) => express.RequestHandler;
 import { env } from './config/env.js';
 import { ApiError, errorHandler } from './middleware/error-handler.js';
 import {
@@ -34,7 +44,7 @@ export function createApp() {
 
   // Security headers (Helmet)
   app.use(
-    helmet({
+    helmetFactory({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
       contentSecurityPolicy: false,
     }),
