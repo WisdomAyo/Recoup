@@ -164,8 +164,11 @@ export const webhooksController = {
     try {
       const body = whatsappSimSchema.parse(req.body);
       const result = await simulatorService.simulateWhatsAppMessage({
-        ...body,
         packId: parsePackId(body.packId),
+        fromPhone: body.fromPhone!,
+        senderName: body.senderName!,
+        messageText: body.messageText!,
+        sendTimeIso: body.sendTimeIso,
       });
       res.json(result);
     } catch (err) {
@@ -177,8 +180,13 @@ export const webhooksController = {
     try {
       const body = fakeAlertSchema.parse(req.body);
       const result = await simulatorService.checkFakeAlert({
-        ...body,
         packId: parsePackId(body.packId),
+        claimedAmountNaira: body.claimedAmountNaira!,
+        claimedSenderName: body.claimedSenderName!,
+        claimedReference: body.claimedReference!,
+        claimedBank: body.claimedBank!,
+        minutesAgo: body.minutesAgo,
+        channelNote: body.channelNote,
       });
       res.json(result);
     } catch (err) {

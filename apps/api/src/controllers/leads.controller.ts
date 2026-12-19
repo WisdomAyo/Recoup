@@ -51,7 +51,13 @@ export const leadsController = {
     try {
       const body = createLeadSchema.parse(req.body);
       const lead = await workspaceRepository.createAuditLead({
-        ...body,
+        companyName: body.companyName!,
+        contactName: body.contactName!,
+        whatsappPhone: body.whatsappPhone!,
+        email: body.email!,
+        city: body.city!,
+        estimatedMonthlyVolumeM: body.estimatedMonthlyVolumeM!,
+        notes: body.notes,
         packId: parsePackId(body.packId),
       });
       res.status(201).json({ lead });
