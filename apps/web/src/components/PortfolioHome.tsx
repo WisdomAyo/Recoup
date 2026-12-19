@@ -4,7 +4,12 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Bot, Inbox, Sparkles, UploadCloud } from 'lucide-react';
-import { apiClient, type AuditLeadDto, type PortfolioOverview } from '@/lib/api-client';
+import {
+  apiClient,
+  type AuditLeadDto,
+  type AuditLeadStatus,
+  type PortfolioOverview,
+} from '@/lib/api-client';
 import { formatNairaFromKobo } from '@/lib/format';
 import {
   AnimatedNaira,
@@ -19,8 +24,25 @@ type SortKey = 'leakage' | 'rate' | 'fee';
 export function PortfolioHome() {
   const [portfolio, setPortfolio] = useState<PortfolioOverview | null>(null);
   const [leads, setLeads] = useState<AuditLeadDto[]>([]);
+  const [updatingLeadId, setUpdatingLeadId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('leakage');
+
+  async function handleAdvanceLeadStatus(lead: AuditLeadDto) {
+    const nextStatus: AuditLeadStatus =
+      lead.status === 'NEW'
+        ? 'AUDIT_IN_PROGRESS'
+        : lead.status === 'AUDIT_IN_PROGRESS'
+          ? 'REPORT_SENT'
+          : 'NEW';
+    setUpdatingLeadId(lead.id);
+    try {
+      const { lead: updated } = await apiClient.updateAuditLeadStatus(lead.id, nextStatus);
+      setLeads((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+    } finally {
+      setUpdatingLeadId(null);
+    }
+  }
 
   useEffect(() => {
     Promise.all([apiClient.getPortfolio(), apiClient.listAuditLeads()])
@@ -153,25 +175,46 @@ export function PortfolioHome() {
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {leads.slice(0, 4).map((lead) => (
-              <div
-                key={lead.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-sky-50/40 px-4 py-3 text-xs"
-              >
-                <div>
-                  <div className="font-semibold text-slate-900">{lead.companyName}</div>
-                  <div className="text-[11px] text-slate-500">
-                    {lead.contactName} · {lead.city} · ₦{lead.estimatedMonthlyVolumeM}M/mo
-                  </div>
-                </div>
-                <Link
-                  href={`/admin/audit-upload?pack=${lead.packId}`}
-                  className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-sky-600 ring-1 ring-sky-200 hover:bg-sky-50"
+            {leads.slice(0, 6).map((lead) => {
+              const statusStyle =
+                lead.status === 'REPORT_SENT'
+                  ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                  : lead.status === 'AUDIT_IN_PROGRESS'
+                    ? 'bg-amber-50 text-amber-700 ring-amber-200'
+                    : 'bg-sky-100/80 text-sky-700 ring-sky-200';
+              return (
+                <div
+                  key={lead.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-sky-50/40 px-4 py-3 text-xs"
                 >
-                  Start Audit
-                </Link>
-              </div>
-            ))}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-semibold text-slate-900">
+                        {lead.companyName}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={updatingLeadId === lead.id}
+                        onClick={() => void handleAdvanceLeadStatus(lead)}
+                        title="Click to advance lead status"
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ring-1 transition hover:opacity-80 disabled:opacity-50 ${statusStyle}`}
+                      >
+                        {lead.status.replace(/_/g, ' ')}
+                      </button>
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500">
+                      {lead.contactName} · {lead.city} · ₦{lead.estimatedMonthlyVolumeM}M/mo
+                    </div>
+                  </div>
+                  <Link
+                    href={`/admin/audit-upload?pack=${lead.packId}`}
+                    className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-sky-600 ring-1 ring-sky-200 hover:bg-sky-50"
+                  >
+                    Start Audit
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

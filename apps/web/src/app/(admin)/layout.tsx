@@ -1,5 +1,10 @@
 import { AppShell } from '@/components/AppShell';
+import { AuthGuard } from '@/components/AuthGuard';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AuthGuard requiredRole="OPERATOR">
+      <AppShell>{children}</AppShell>
+    </AuthGuard>
+  );
 }

@@ -6,9 +6,10 @@ import {
 } from '@recoupos/core';
 import { processInboundWhatsAppMessage } from '../agents/whatsapp-agent.js';
 import { workspaceRepository } from '../repositories/workspace.repository.js';
+import { auditService } from './audit.service.js';
 
 export class SimulatorService {
-  checkFakeAlert(input: {
+  async checkFakeAlert(input: {
     packId: IndustryPackId;
     claimedAmountNaira: number;
     claimedSenderName: string;
@@ -17,7 +18,7 @@ export class SimulatorService {
     minutesAgo?: number;
     channelNote?: string;
   }) {
-    const ws = workspaceRepository.getWorkspace(input.packId);
+    const ws = await workspaceRepository.getWorkspace(input.packId);
     const minutesAgo = input.minutesAgo ?? 35;
     const claimedAtIso = new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
@@ -33,7 +34,7 @@ export class SimulatorService {
       ws.settlements,
     );
 
-    workspaceRepository.appendAuditLog({
+    await workspaceRepository.appendAuditLog({
       tenantId: ws.tenant.id,
       actorType: 'agent',
       actorName: 'Fake-Alert Shield',
@@ -43,6 +44,7 @@ export class SimulatorService {
       detail: `${result.verdict} (Risk ${result.riskScore}/100) for ₦${input.claimedAmountNaira.toLocaleString('en-NG')} from ${input.claimedSenderName}.`,
     });
 
+    auditService.invalidatePackCache(input.packId);
     return result;
   }
 
@@ -57,7 +59,9 @@ export class SimulatorService {
     messageText: string;
     sendTimeIso?: string;
   }) {
-    return processInboundWhatsAppMessage(input);
+    const outcome = await processInboundWhatsAppMessage(input);
+    auditService.invalidatePackCache(input.packId);
+    return outcome;
   }
 }
 

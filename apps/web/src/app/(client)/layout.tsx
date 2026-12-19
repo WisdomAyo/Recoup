@@ -1,7 +1,20 @@
-import Link from 'next/link';
-import { ArrowLeft, Layers } from 'lucide-react';
+'use client';
 
-export default function ClientLayout({ children }: { children: React.ReactNode }) {
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, Layers, LogOut } from 'lucide-react';
+import { AuthGuard } from '@/components/AuthGuard';
+import { useAuth } from '@/components/AuthProvider';
+
+function ClientShell({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const router = useRouter();
+
+  async function handleLogout() {
+    await logout();
+    router.replace('/login');
+  }
+
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
@@ -21,21 +34,39 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           <div className="flex items-center gap-3 text-xs">
             <Link
               href="/"
-              className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-sky-600"
+              className="hidden items-center gap-1 font-medium text-slate-500 hover:text-sky-600 sm:inline-flex"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Website
             </Link>
-            <Link
-              href="/admin"
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-600"
+            {user?.role === 'OPERATOR' && (
+              <Link
+                href="/admin"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 hover:border-sky-300 hover:text-sky-600"
+              >
+                Operator Console
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
             >
-              Switch to Operator View
-            </Link>
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-5 py-8 lg:px-8">{children}</main>
     </div>
+  );
+}
+
+export default function ClientLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <AuthGuard requiredRole="ANY">
+      <ClientShell>{children}</ClientShell>
+    </AuthGuard>
   );
 }

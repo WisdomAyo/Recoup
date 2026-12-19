@@ -4,20 +4,21 @@ import { auditService } from '../services/audit.service.js';
 import { parsePackId, readParam } from './packs.controller.js';
 
 const approveSchema = z.object({
-  reviewerName: z.string().min(2).default('Operations Reviewer'),
+  reviewerName: z.string().trim().min(2).max(120).optional(),
 });
 
 const recoverSchema = z.object({
   recoveredNaira: z.number().positive().optional(),
-  actorName: z.string().min(2).default('Accounts Desk'),
+  actorName: z.string().trim().min(2).max(120).optional(),
 });
 
 export const casesController = {
-  approveHitl(req: Request, res: Response, next: NextFunction): void {
+  async approveHitl(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const packId = parsePackId(req.params.packId);
-      const { reviewerName } = approveSchema.parse(req.body ?? {});
-      const updated = auditService.approveHitlEntry(
+      const body = approveSchema.parse(req.body ?? {});
+      const reviewerName = req.auth?.user.fullName ?? body.reviewerName ?? 'Operations Reviewer';
+      const updated = await auditService.approveHitlEntry(
         packId,
         readParam(req.params.entryId),
         reviewerName,
@@ -28,29 +29,14 @@ export const casesController = {
     }
   },
 
-  dispatchAppeal(req: Request, res: Response, next: NextFunction): void {
+  async dispatchAppeal(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const packId = parsePackId(req.params.packId);
-      const { reviewerName } = approveSchema.parse(req.body ?? {});
-      const updated = auditService.dispatchAppeal(
+      const body = approveSchema.parse(req.body ?? {});
+      const actorName = req.auth?.user.fullName ?? body.reviewerName ?? 'Recovery Desk';
+      const updated = await auditService.dispatchAppeal(
         packId,
         readParam(req.params.entryId),
-        reviewerName,
-      );
-      res.json(updated);
-    } catch (err) {
-      next(err);
-    }
-  },
-
-  markRecovered(req: Request, res: Response, next: NextFunction): void {
-    try {
-      const packId = parsePackId(req.params.packId);
-      const { recoveredNaira, actorName } = recoverSchema.parse(req.body ?? {});
-      const updated = auditService.markRecovered(
-        packId,
-        readParam(req.params.entryId),
-        recoveredNaira,
         actorName,
       );
       res.json(updated);
@@ -59,10 +45,28 @@ export const casesController = {
     }
   },
 
-  getExecutiveReport(req: Request, res: Response, next: NextFunction): void {
+  async markRecovered(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const packId = parsePackId(req.params.packId);
-      res.json(auditService.generateExecutiveReport(packId));
+      const body = recoverSchema.parse(req.body ?? {});
+      const actorName = req.auth?.user.fullName ?? body.actorName ?? 'Accounts Desk';
+      const updated = await auditService.markRecovered(
+        packId,
+        readParam(req.params.entryId),
+        body.recoveredNaira,
+        actorName,
+      );
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getExecutiveReport(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const packId = parsePackId(req.params.packId);
+      const report = await auditService.generateExecutiveReport(packId);
+      res.json(report);
     } catch (err) {
       next(err);
     }
@@ -84,12 +88,18 @@ export const casesController = {
     }
   },
 
-  getCounterpartyAppealPacket(req: Request, res: Response, next: NextFunction): void {
+  async getCounterpartyAppealPacket(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       const packId = parsePackId(req.params.packId);
-      res.json(
-        auditService.generateAppealPacket(packId, readParam(req.params.counterpartyId)),
+      const packet = await auditService.generateAppealPacket(
+        packId,
+        readParam(req.params.counterpartyId),
       );
+      res.json(packet);
     } catch (err) {
       next(err);
     }

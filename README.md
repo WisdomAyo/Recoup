@@ -2,7 +2,11 @@
 
 > **The Exact Problem We Solve:** Nigerian businesses earn money on paper, then lose **15%–35%** of it in the messy gap between *work done / goods delivered* and *verified cash in the bank* (WhatsApp chaos, crooked PDFs, Excel tariffs, fake alerts, third-party cousin transfers, short-pays, and unchased deposits).
 
-RecoupOS is architected as **One Shared Horizontal Core Engine (80%)** powering **Five Pluggable Nigerian Industry Packs (20%)**:
+RecoupOS is architected as **One Shared Horizontal Core Engine (80%)** powering **Five Pluggable Nigerian Industry Packs (20%)**, backed by **PostgreSQL 16 ACID persistence**, **scrypt + revocable HS256 RBAC authentication**, **bounded read-through caching**, and **Gemini 4 Hydrogen (NDPA 2023 ZDR)** document extraction.
+
+---
+
+## Five Pluggable Nigerian Industry Packs
 
 1. **Healthcare (`healthcare_hmo`)** — Private Hospitals, Labs & Pharmacies (HMO claims reconciliation, 60-min NHIA PA-code SLA, false missing-PA rebuttals, NHIA dossiers)
 2. **Wholesale & FMCG (`wholesale_trade`)** — B2B Trade Credit, Fake WhatsApp Alert Shield, 3rd-Party OPay/Moniepoint Transfer Matching & Warehouse Credit Freeze
@@ -12,60 +16,43 @@ RecoupOS is architected as **One Shared Horizontal Core Engine (80%)** powering 
 
 ---
 
-## Project Structure (Node.js + TypeScript + Next.js)
+## Architecture & Production Hardening
 
-```text
-RecoupOS/
-├── RecoupOS.code-workspace        # Multi-folder VS Code workspace
-├── docker-compose.yml             # Production PostgreSQL + pgvector & Redis
-├── packages/
-│   ├── core/                      # 80% Shared Horizontal Financial & Agent Engine
-│   │   ├── src/kobo.ts            # Deterministic integer-kobo math (NEVER float, NEVER LLM math)
-│   │   ├── src/entity-resolver.ts # Multi-signal Nigerian fuzzy name, ID & 3rd-party transfer matcher
-│   │   ├── src/reconciler.ts      # Append-only additive reconciliation ledger engine
-│   │   ├── src/fake-alert-guard.ts# Bank-feed cross-verifier detecting spoofed WhatsApp alerts
-│   │   ├── src/sla-engine.ts      # NHIA 60-min PA timers & hardcoded FCCPC ethical guardrails
-│   │   └── src/appeal-generator.ts# 2-Page Executive Leakage Report & Counterparty Appeal generator
-│   └── packs/                     # 20% Pluggable Nigerian Industry Packs + realistic seed data
-│       └── src/
-│           ├── registry.ts        # IndustryPackRegistry
-│           ├── healthcare-hmo.ts
-│           ├── wholesale-trade.ts
-│           ├── logistics-ports.ts
-│           ├── estates-facilities.ts
-│           └── credit-mfb.ts
-└── apps/
-    ├── api/                       # Node.js + Express Control Plane API (port 4010)
-    │   └── src/
-    │       ├── config/            # Typed environment settings
-    │       ├── middleware/        # Error handler & request logger
-    │       ├── db/schema.sql      # Production PostgreSQL + pgvector schema
-    │       ├── repositories/      # Persistent workspace & NDPA audit-log store
-    │       ├── agents/            # Gemini 4 Hydrogen (ZDR) extractor + WhatsApp agent runner
-    │       ├── services/          # Audit & simulator business logic
-    │       ├── controllers/       # Clean HTTP handlers with Zod validation
-    │       └── routes/            # Versioned /api/v1 router
-    └── web/                       # Next.js 15 + Tailwind Command Center UI (port 3060)
-        └── src/
-            ├── lib/               # Typed API client & Naira formatters
-            ├── app/               # App Router pages & layout
-            └── components/        # Modular CommandCenter, Sidebar, Ledger, LiveToolsPanel, Modals
-```
+- **Persistence & Scalability**: Pooled **PostgreSQL 16** (`pg`, ACID transactions, composite B-tree indexes, `BIGINT` kobo constraints, idempotent webhook ledger) with automatic schema migrations + async atomic JSON fallback when `DATABASE_URL` is unset.
+- **API Speed & Caching**: Bounded LRU+TTL read-through cache with tag invalidation (`p50 < 1ms`, `p95 < 2ms` on cached portfolio reads), gzip/deflate compression, paginated & filterable `/entries` & `/leads` queries, and `Server-Timing` / `X-Response-Time` headers.
+- **Security & RBAC**:
+  - `crypto.scrypt` per-user salted password hashing + constant-time `timingSafeEqual`.
+  - Signed HS256 JWT tokens backed by PostgreSQL `user_sessions` (instant server-side revocation on `/auth/logout` and `/auth/logout-all`) delivered via `HttpOnly; SameSite=Lax` cookies.
+  - Strict Role-Based Access Control (`OPERATOR` vs. tenant-isolated `CLIENT_OWNER`).
+  - Strict CORS origin allowlist, `helmet`, tiered rate limiting (auth, public lead form, general API), magic-byte binary upload validation (blocks disguised executables/scripts), and HMAC-SHA256 (WhatsApp) / HMAC-SHA512 (Paystack) webhook verification.
+- **Observability & Operations**: Structured JSON request logs with `X-Request-Id` correlation IDs, `/api/v1/health`, `/api/v1/health/live`, `/api/v1/health/ready`, and graceful `SIGTERM`/`SIGINT` pool draining.
 
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Install all workspace dependencies
+# 1. Start PostgreSQL 16 via Docker
+docker compose up -d
+
+# 2. Install workspace dependencies
 npm install
 
-# 2. Run deterministic core engine tests
+# 3. Run unit tests + live PostgreSQL security/RBAC/speed integration suite
 npm test
 
-# 3. Start API (http://localhost:4010) and Next.js Command Center (http://localhost:3060)
+# 4. Run full monorepo production build
+npm run build
+
+# 5. Start Control Plane API (port 4010) and Web App (port 3060)
 npm run dev:api
 npm run dev:web
 ```
 
-Optional: copy `.env.example` to `.env` and add `GEMINI_API_KEY` (Paid/ZDR tier) to switch the WhatsApp extractor from deterministic local parsing to live **Gemini 4 Hydrogen (`store: false`)**.
+### Seeded Sandbox Accounts (`/login`)
+
+| Role | Email | Password | Access Scope |
+| :--- | :--- | :--- | :--- |
+| **Operator** | `admin@recoupos.ng` | `RecoupAdmin2026!` | Full Operator Console (all 5 packs, leads, uploads, system health) |
+| **Hospital Client** | `cmd@lagosmetro.ng` | `ClientPass2026!` | Tenant-isolated `healthcare_hmo` Client Portal only |
+| **Wholesale Client** | `md@danladidist.ng` | `ClientPass2026!` | Tenant-isolated `wholesale_trade` Client Portal only |

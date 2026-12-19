@@ -18,6 +18,7 @@ import {
   UserCheck,
   Wrench,
 } from 'lucide-react';
+import { useAuth } from './AuthProvider';
 
 const PRODUCT_ITEMS = [
   {
@@ -86,6 +87,7 @@ const INDUSTRY_ITEMS = [
 
 export function MarketingNavbar() {
   const pathname = usePathname();
+  const { user } = useAuth();
   const [openMenu, setOpenMenu] = useState<'product' | 'industries' | null>(null);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 260, damping: 32, restDelta: 0.001 });
@@ -247,10 +249,10 @@ export function MarketingNavbar() {
         {/* Right Actions */}
         <div className="flex items-center gap-2">
           <Link
-            href="/client"
+            href={user ? (user.role === 'OPERATOR' ? '/admin' : '/client') : '/login'}
             className="hidden rounded-xl px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:inline-block"
           >
-            Client Login
+            {user ? (user.role === 'OPERATOR' ? 'Operator Console' : 'Client Portal') : 'Sign In'}
           </Link>
           <Link
             href="/free-audit"

@@ -5,6 +5,24 @@ export type IndustryPackId =
   | 'estates_facilities'
   | 'credit_mfb';
 
+export type UserRole = 'OPERATOR' | 'CLIENT_OWNER';
+
+export interface AuthUserDto {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  packId?: IndustryPackId;
+  tenantId?: string;
+  lastLoginAt?: string;
+}
+
+export interface AuthResponseDto {
+  user: AuthUserDto;
+  token: string;
+  expiresAt: string;
+}
+
 export interface PortfolioPackCard {
   packId: IndustryPackId;
   name: string;
@@ -156,9 +174,33 @@ export interface SystemStatusDto {
   service: string;
   environment: string;
   port: number;
+  uptimeSeconds: number;
+  storageDriver: 'postgresql' | 'json-fallback';
+  database: {
+    driver: 'postgresql' | 'json-fallback';
+    connected: boolean;
+    latencyMs: number;
+    pool?: { total: number; idle: number; waiting: number; max: number };
+    error?: string;
+  };
+  cache: {
+    entries: number;
+    hits: number;
+    misses: number;
+    invalidations: number;
+    hitRatePct: number;
+  };
+  memoryMb: {
+    rss: number;
+    heapUsed: number;
+  };
   integrations: {
     geminiZdr: { connected: boolean; model: string; retentionMode: string };
-    whatsappCloud: { connected: boolean; webhookVerifyReady: boolean };
+    whatsappCloud: {
+      connected: boolean;
+      webhookVerifyReady: boolean;
+      signatureVerificationActive?: boolean;
+    };
     monoBankFeed: { connected: boolean; mode: string };
     paystackDirectDebit: { connected: boolean; mode: string };
   };
@@ -170,6 +212,8 @@ export interface SystemStatusDto {
   };
 }
 
+export type AuditLeadStatus = 'NEW' | 'AUDIT_IN_PROGRESS' | 'REPORT_SENT';
+
 export interface AuditLeadDto {
   id: string;
   companyName: string;
@@ -180,8 +224,9 @@ export interface AuditLeadDto {
   city: string;
   estimatedMonthlyVolumeM: number;
   notes?: string;
-  status: 'NEW' | 'AUDIT_IN_PROGRESS' | 'REPORT_SENT';
+  status: AuditLeadStatus;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface UploadedAuditFileResult {
@@ -211,11 +256,22 @@ export interface FccpcCheckResult {
   sanitizedMessage?: string;
 }
 
+export class ApiClientError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiClientError';
+  }
+}
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4010';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}/api/v1${path}`, {
     ...init,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(init?.headers ?? {}),
@@ -225,13 +281,34 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error || `API request failed (${res.status})`);
+    throw new ApiClientError(res.status, body.error || `API request failed (${res.status})`);
   }
 
   return res.json() as Promise<T>;
 }
 
 export const apiClient = {
+  // Authentication & Sessions
+  me: () => request<{ authenticated: boolean; user: AuthUserDto | null }>('/auth/me'),
+  login: (email: string, password: string) =>
+    request<AuthResponseDto>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (payload: {
+    email: string;
+    password: string;
+    fullName: string;
+    packId: IndustryPackId;
+  }) =>
+    request<AuthResponseDto>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  logoutAll: () => request<{ ok: boolean }>('/auth/logout-all', { method: 'POST' }),
+
+  // Portfolio & Pack Audits
   getPortfolio: () => request<PortfolioOverview>('/portfolio'),
   getPackAudit: (packId: IndustryPackId) => request<PackAuditDto>(`/packs/${packId}/audit`),
   ingestCsv: (packId: IndustryPackId, csvText: string, counterpartyId?: string) =>
@@ -250,12 +327,13 @@ export const apiClient = {
 
     const res = await fetch(`${API_BASE}/api/v1/packs/${packId}/audit/file`, {
       method: 'POST',
+      credentials: 'include',
       body: form,
     });
 
     if (!res.ok) {
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      throw new Error(body.error || `File upload failed (${res.status})`);
+      throw new ApiClientError(res.status, body.error || `File upload failed (${res.status})`);
     }
 
     return res.json() as Promise<UploadedAuditFileResult>;
@@ -289,6 +367,8 @@ export const apiClient = {
       totalDisputedKobo: number;
       body: string;
     }>(`/packs/${packId}/counterparties/${counterpartyId}/appeal-packet`),
+
+  // Agent Simulators
   simulateWhatsApp: (payload: {
     packId: IndustryPackId;
     senderName: string;
@@ -319,7 +399,9 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify({ message, sendTimeIso }),
     }),
-  listAuditLeads: () => request<{ leads: AuditLeadDto[] }>('/leads'),
+
+  // Leads CRM Pipeline
+  listAuditLeads: () => request<{ leads: AuditLeadDto[]; total: number }>('/leads'),
   submitAuditLead: (payload: {
     companyName: string;
     contactName: string;
@@ -334,6 +416,12 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  updateAuditLeadStatus: (leadId: string, status: AuditLeadStatus, notes?: string) =>
+    request<{ lead: AuditLeadDto }>(`/leads/${leadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, notes }),
+    }),
+
   resetDemo: () =>
     request<{ ok: boolean; portfolio: PortfolioOverview }>('/demo/reset', {
       method: 'POST',

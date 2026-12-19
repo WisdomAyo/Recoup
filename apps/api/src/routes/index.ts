@@ -1,45 +1,110 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { z } from 'zod';
 import { env } from '../config/env.js';
+import { authController } from '../controllers/auth.controller.js';
 import { casesController } from '../controllers/cases.controller.js';
-import { packsController, parsePackId } from '../controllers/packs.controller.js';
+import { leadsController } from '../controllers/leads.controller.js';
+import { packsController } from '../controllers/packs.controller.js';
 import { webhooksController } from '../controllers/webhooks.controller.js';
+import { checkDatabaseHealth } from '../db/postgres.js';
+import {
+  optionalAuth,
+  requireAuth,
+  requireOperator,
+  requirePackAccess,
+} from '../middleware/auth.middleware.js';
+import {
+  authRateLimiter,
+  publicLeadRateLimiter,
+} from '../middleware/security.middleware.js';
 import { workspaceRepository } from '../repositories/workspace.repository.js';
+import { apiCache } from '../services/cache.service.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB max PDF/Excel remittance upload
-});
-
-const auditLeadSchema = z.object({
-  companyName: z.string().min(2),
-  contactName: z.string().min(2),
-  whatsappPhone: z.string().min(6),
-  email: z.string().email(),
-  packId: z.string(),
-  city: z.string().min(2),
-  estimatedMonthlyVolumeM: z.number().min(1).max(10_000),
-  notes: z.string().optional(),
+  limits: {
+    fileSize: 15 * 1024 * 1024, // 15 MB max remittance upload
+    files: 1,
+  },
 });
 
 export function createApiRouter(): Router {
   const router = Router();
 
-  // Health, System Status & Portfolio
-  router.get('/health', (_req, res) => {
-    res.json({
+  // ---------------------------------------------------------------------------
+  // 1. Health, Readiness & Liveness Probes (Public)
+  // ---------------------------------------------------------------------------
+  router.get('/health', async (_req, res) => {
+    const db = await checkDatabaseHealth();
+    const ok = db.connected;
+    res.status(ok ? 200 : 503).json({
       service: 'RecoupOS Control Plane API',
-      status: 'healthy',
+      status: ok ? 'healthy' : 'degraded',
+      storageDriver: workspaceRepository.driver,
+      database: db,
+      uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
   });
 
-  router.get('/system/status', (_req, res) => {
+  router.get('/health/live', (_req, res) => {
+    res.json({ status: 'alive', uptimeSeconds: Math.round(process.uptime()) });
+  });
+
+  router.get('/health/ready', async (_req, res) => {
+    const db = await checkDatabaseHealth();
+    const mem = process.memoryUsage();
+    res.status(db.connected ? 200 : 503).json({
+      ready: db.connected,
+      database: db,
+      cache: apiCache.stats(),
+      memoryMb: {
+        rss: Math.round(mem.rss / 1024 / 1024),
+        heapUsed: Math.round(mem.heapUsed / 1024 / 1024),
+      },
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 2. Authentication & Session Lifecycle
+  // ---------------------------------------------------------------------------
+  router.post('/auth/login', authRateLimiter, authController.login);
+  router.post('/auth/register', authRateLimiter, authController.register);
+  router.get('/auth/me', optionalAuth, authController.me);
+  router.post('/auth/logout', optionalAuth, authController.logout);
+  router.post('/auth/logout-all', requireAuth, authController.logoutAll);
+
+  // ---------------------------------------------------------------------------
+  // 3. Public Metadata & Lead Capture
+  // ---------------------------------------------------------------------------
+  router.get('/packs', packsController.listPacks);
+  router.post('/leads/audit-request', publicLeadRateLimiter, leadsController.createLead);
+
+  // ---------------------------------------------------------------------------
+  // 4. Cryptographically Signed Inbound Webhooks (WhatsApp Cloud API & Paystack)
+  // ---------------------------------------------------------------------------
+  router.get('/webhooks/whatsapp', webhooksController.verifyWhatsAppWebhook);
+  router.post('/webhooks/whatsapp', webhooksController.receiveWhatsAppWebhook);
+  router.post('/webhooks/paystack', webhooksController.receivePaystackWebhook);
+
+  // ---------------------------------------------------------------------------
+  // 5. Operator-Only Control Plane Routes (Strict RBAC: OPERATOR)
+  // ---------------------------------------------------------------------------
+  router.get('/system/status', requireAuth, requireOperator, async (_req, res) => {
+    const db = await checkDatabaseHealth();
+    const mem = process.memoryUsage();
     res.json({
       service: 'RecoupOS Control Plane API',
       environment: env.nodeEnv,
       port: env.port,
+      uptimeSeconds: Math.round(process.uptime()),
+      storageDriver: workspaceRepository.driver,
+      database: db,
+      cache: apiCache.stats(),
+      memoryMb: {
+        rss: Math.round(mem.rss / 1024 / 1024),
+        heapUsed: Math.round(mem.heapUsed / 1024 / 1024),
+      },
       integrations: {
         geminiZdr: {
           connected: Boolean(env.geminiApiKey),
@@ -49,6 +114,7 @@ export function createApiRouter(): Router {
         whatsappCloud: {
           connected: Boolean(env.whatsappAccessToken && env.whatsappPhoneNumberId),
           webhookVerifyReady: Boolean(env.whatsappVerifyToken),
+          signatureVerificationActive: Boolean(env.whatsappAppSecret),
         },
         monoBankFeed: {
           connected: Boolean(env.monoSecretKey),
@@ -60,7 +126,7 @@ export function createApiRouter(): Router {
         },
       },
       ndpaCompliance: {
-        encryptionAtRest: 'AES-256 Vault Ready',
+        encryptionAtRest: 'PostgreSQL 16 ACID + scrypt Password Vault',
         arithmeticMode: 'Deterministic Integer Kobo (BIGINT)',
         auditLedgerMode: 'Append-Only Immutable Additive Ledger',
         fccpcContactWindow: '08:00–20:00 WAT Enforced',
@@ -68,52 +134,103 @@ export function createApiRouter(): Router {
     });
   });
 
-  router.get('/portfolio', packsController.getPortfolio);
-  router.get('/packs', packsController.listPacks);
-  router.post('/demo/reset', packsController.resetDemo);
+  router.get('/portfolio', requireAuth, requireOperator, packsController.getPortfolio);
+  router.post('/demo/reset', requireAuth, requireOperator, packsController.resetDemo);
 
-  // Per-Pack Forensic Audits, Real Excel/PDF File Uploads & CSV Ingestion
-  router.get('/packs/:packId/audit', packsController.getPackAudit);
-  router.post('/packs/:packId/audit/csv', packsController.ingestCsv);
-  router.post('/packs/:packId/audit/file', upload.single('file'), packsController.uploadAuditFile);
-  router.get('/packs/:packId/audit/sample-xlsx', packsController.downloadSampleXlsx);
+  router.get('/leads', requireAuth, requireOperator, leadsController.listLeads);
+  router.patch('/leads/:leadId', requireAuth, requireOperator, leadsController.updateLeadStatus);
 
-  // Executive Reports (Text + Branded Print-Ready PDF) & Counterparty Appeal Packets
-  router.get('/packs/:packId/reports/executive', casesController.getExecutiveReport);
-  router.get('/packs/:packId/reports/executive.pdf', casesController.downloadExecutiveReportPdf);
+  router.post(
+    '/packs/:packId/audit/csv',
+    requireAuth,
+    requireOperator,
+    packsController.ingestCsv,
+  );
+  router.post(
+    '/packs/:packId/audit/file',
+    requireAuth,
+    requireOperator,
+    upload.single('file'),
+    packsController.uploadAuditFile,
+  );
   router.get(
-    '/packs/:packId/counterparties/:counterpartyId/appeal-packet',
-    casesController.getCounterpartyAppealPacket,
+    '/packs/:packId/audit/sample-xlsx',
+    requireAuth,
+    requireOperator,
+    packsController.downloadSampleXlsx,
+  );
+  router.post(
+    '/packs/:packId/cases/:entryId/recover',
+    requireAuth,
+    requireOperator,
+    casesController.markRecovered,
   );
 
-  // Case Transitions (HITL Approve -> Dispatch Appeal -> Verified Cash Recovered)
-  router.post('/packs/:packId/cases/:entryId/approve', casesController.approveHitl);
-  router.post('/packs/:packId/cases/:entryId/appeal', casesController.dispatchAppeal);
-  router.post('/packs/:packId/cases/:entryId/recover', casesController.markRecovered);
+  // Operator Agent Simulators
+  router.post(
+    '/agents/whatsapp/simulate',
+    requireAuth,
+    requireOperator,
+    webhooksController.simulateWhatsApp,
+  );
+  router.post(
+    '/agents/fake-alert/check',
+    requireAuth,
+    requireOperator,
+    webhooksController.checkFakeAlert,
+  );
+  router.post(
+    '/agents/fccpc/check',
+    requireAuth,
+    requireOperator,
+    webhooksController.checkFccpcGuardrail,
+  );
 
-  // Public Marketing Audit Lead Capture -> Operator Console
-  router.get('/leads', (_req, res) => {
-    res.json({ leads: workspaceRepository.listAuditLeads() });
-  });
-
-  router.post('/leads/audit-request', (req, res, next) => {
-    try {
-      const body = auditLeadSchema.parse(req.body);
-      const lead = workspaceRepository.createAuditLead({
-        ...body,
-        packId: parsePackId(body.packId),
-      });
-      res.status(201).json({ lead });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  // Live Omnichannel Webhooks & Agent Simulators
-  router.get('/webhooks/whatsapp', webhooksController.verifyWhatsAppWebhook);
-  router.post('/agents/whatsapp/simulate', webhooksController.simulateWhatsApp);
-  router.post('/agents/fake-alert/check', webhooksController.checkFakeAlert);
-  router.post('/agents/fccpc/check', webhooksController.checkFccpcGuardrail);
+  // ---------------------------------------------------------------------------
+  // 6. Authenticated Tenant-Scoped Pack Routes (OPERATOR or assigned CLIENT_OWNER)
+  // ---------------------------------------------------------------------------
+  router.get(
+    '/packs/:packId/audit',
+    requireAuth,
+    requirePackAccess,
+    packsController.getPackAudit,
+  );
+  router.get(
+    '/packs/:packId/entries',
+    requireAuth,
+    requirePackAccess,
+    packsController.getPackEntries,
+  );
+  router.get(
+    '/packs/:packId/reports/executive',
+    requireAuth,
+    requirePackAccess,
+    casesController.getExecutiveReport,
+  );
+  router.get(
+    '/packs/:packId/reports/executive.pdf',
+    requireAuth,
+    requirePackAccess,
+    casesController.downloadExecutiveReportPdf,
+  );
+  router.get(
+    '/packs/:packId/counterparties/:counterpartyId/appeal-packet',
+    requireAuth,
+    requirePackAccess,
+    casesController.getCounterpartyAppealPacket,
+  );
+  router.post(
+    '/packs/:packId/cases/:entryId/approve',
+    requireAuth,
+    requirePackAccess,
+    casesController.approveHitl,
+  );
+  router.post(
+    '/packs/:packId/cases/:entryId/appeal',
+    requireAuth,
+    requirePackAccess,
+    casesController.dispatchAppeal,
+  );
 
   return router;
 }

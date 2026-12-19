@@ -1,22 +1,21 @@
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: postgres:16-alpine
     container_name: recoupos-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: recoupos
-      POSTGRES_PASSWORD: recoupos
-      POSTGRES_DB: recoupos
+      POSTGRES_USER: ${POSTGRES_USER:-recoupos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-recoupos_dev_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-recoupos}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
-      - ./apps/api/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-
-  redis:
-    image: redis:7-alpine
-    container_name: recoupos-redis
-    ports:
-      - "6379:6379"
+      - recoupos_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-recoupos} -d ${POSTGRES_DB:-recoupos}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
-  pgdata:
+  recoupos_pgdata:
