@@ -1,10 +1,8 @@
 import type { Server } from 'node:http';
-import { createApp } from './app.js';
+import app from './app.js';
 import { env } from './config/env.js';
 import { closeDatabasePool } from './db/postgres.js';
 import { workspaceRepository } from './repositories/workspace.repository.js';
-
-const app = createApp();
 
 let server: Server | null = null;
 let shuttingDown = false;
