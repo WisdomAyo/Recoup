@@ -19,7 +19,7 @@ const registerSchema = z.object({
 function setSessionCookie(res: Response, token: string): void {
   res.cookie(env.authCookieName, token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: env.isProduction ? 'none' : 'lax',
     secure: env.isProduction,
     path: '/',
     maxAge: env.sessionTtlHours * 3600 * 1000,
@@ -29,7 +29,7 @@ function setSessionCookie(res: Response, token: string): void {
 function clearSessionCookie(res: Response): void {
   res.clearCookie(env.authCookieName, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: env.isProduction ? 'none' : 'lax',
     secure: env.isProduction,
     path: '/',
   });

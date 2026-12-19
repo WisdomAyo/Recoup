@@ -16,6 +16,6 @@
     "typecheck": "npm run typecheck --workspace=@recoupos/core && npm run typecheck --workspace=@recoupos/packs && npm run typecheck --workspace=@recoupos/api && npm run typecheck --workspace=@recoupos/web"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   }
 }
